@@ -1,18 +1,48 @@
-# Tomorrow Forms
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/logo-dark.svg">
+    <img src=".github/logo-light.svg" alt="tomorrow" width="420">
+  </picture>
+</p>
 
-Front-end forms for WordPress built from Advanced Custom Fields field groups. A form is a set of ACF field groups plus settings for notifications, entries, restrictions and integrations.
+<h1 align="center">Tomorrow Forms</h1>
 
-- Forms render from Twig templates with one small ES module: no jQuery and no ACF admin assets on the front end.
-- Submissions go to a REST endpoint and only accept the fields that belong to the form.
-- Entries are saved as posts, notification emails are sent after the response, and both are logged on the entry.
-- Integrations: Mailchimp and reCAPTCHA v2 (invisible).
-- Forms can create or edit posts and users, with capability checks.
+<p align="center">
+  Front-end forms for WordPress, built from Advanced Custom Fields field groups.
+</p>
+
+<p align="center">
+  <a href="https://packagist.org/packages/tomorrow/forms"><img src="https://img.shields.io/packagist/v/tomorrow/forms?label=version&color=111111" alt="Latest version"></a>
+  <img src="https://img.shields.io/badge/php-8.4-111111" alt="PHP 8.4">
+  <img src="https://img.shields.io/badge/acf%20pro-6.8%2B-111111" alt="ACF Pro 6.8 or later">
+  <img src="https://img.shields.io/badge/license-GPL--2.0--or--later-111111" alt="GPL-2.0-or-later">
+</p>
+
+<p align="center">
+  <a href="#installation">Installation</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="#styling">Styling</a> ·
+  <a href="#compatibility">Compatibility</a>
+</p>
+
+---
+
+A form is a set of ACF field groups plus settings for notifications, entries, restrictions and integrations.
+
+| | |
+|---|---|
+| **Light front end** | Twig templates and one small ES module. No jQuery, no ACF admin assets. |
+| **Strict submissions** | A REST endpoint that only accepts the fields the form showed. |
+| **Entries and email** | Entries saved as posts; notifications sent after the response and logged on the entry. |
+| **Integrations** | Mailchimp and reCAPTCHA v2 (invisible). |
+| **Editing** | Forms can create or edit posts and users, with capability checks. |
+| **Drop-in** | Keeps Advanced Forms' forms, entries, hooks and functions. |
 
 ## Requirements
 
 - PHP 8.4
 - Advanced Custom Fields Pro 6.8 or later
-- Timber 2 loaded by the theme
+- Timber 1 or 2 loaded by the theme
 
 ## Installation
 
@@ -40,7 +70,7 @@ tomorrow_form( 'form_contact', [ 'submit_text' => 'Send' ] );
 [tomorrow_form form="form_contact"]
 ```
 
-Supported field types: text, textarea, number, range, email, url, password, select, checkbox, radio, button group, true/false, date picker, file and message.
+Supported field types: text, textarea, number, range, email, url, password, select, checkbox, radio, button group, true/false, date picker, file, image, group and message.
 
 ### Multi-page forms
 
@@ -59,6 +89,14 @@ add_filter( 'af/field/calculate_value/name=total', fn ( $value ) => '$' . ( 25 *
 Each update fires `af:calculated` with `detail.key`, `detail.name` and `detail.value`. Dispatch `af:calculate` on the form to refresh after changing a value in script.
 
 A theme can override any template by adding a file with the same name under its own `views/forms/` directory.
+
+### Editing posts and users
+
+A form set to edit a post checks `edit_post` for the visitor. To let someone edit a post WordPress would not, such as a retailer and the one store their account is tied to:
+
+```php
+add_filter( 'tomorrow/forms/editing/may_edit_post', fn ( $allowed, $post_id ) => $allowed || owns_store( $post_id ), 10, 2 );
+```
 
 ## Styling
 
