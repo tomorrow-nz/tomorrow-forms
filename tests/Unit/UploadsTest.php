@@ -87,6 +87,20 @@ class UploadsTest extends TestCase {
 		$this->assertNull( Uploads::violation( [ 'mime_types' => '' ], $this->path, 'cv.pdf' ) );
 	}
 
+	public function test_an_image_field_takes_only_images_within_its_pixel_limits(): void {
+		Functions\when( 'wp_check_filetype_and_ext' )->justReturn( [ 'ext' => 'png', 'type' => 'image/png', 'proper_filename' => false ] );
+		Functions\when( 'wp_getimagesize' )->justReturn( [ 800, 600 ] );
+
+		$this->assertNull( Uploads::violation( [ 'type' => 'image', 'min_width' => 800, 'max_height' => '' ], $this->path, 'a.png' ) );
+		$this->assertSame( 'Image width must be at least 1600px.', Uploads::violation( [ 'type' => 'image', 'min_width' => 1600 ], $this->path, 'a.png' ) );
+		$this->assertSame( 'Image height must not exceed 500px.', Uploads::violation( [ 'type' => 'image', 'max_height' => 500 ], $this->path, 'a.png' ) );
+		$this->assertNull( Uploads::violation( [ 'type' => 'file', 'min_width' => 1600 ], $this->path, 'a.png' ) );
+
+		Functions\when( 'wp_getimagesize' )->justReturn( false );
+
+		$this->assertSame( 'Please choose an image.', Uploads::violation( [ 'type' => 'image' ], $this->path, 'a.png' ) );
+	}
+
 	private static function upload( int $error ): array {
 		return [
 			'name'     => 'cv.pdf',

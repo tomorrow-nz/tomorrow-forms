@@ -74,7 +74,7 @@ final class PageController {
 	 * Files are not sent until the form is submitted, so the browser checks a required file field itself.
 	 */
 	private static function checked( array $page, array $fields ): array {
-		$files = array_filter( $fields, fn ( array $field ): bool => FieldType::File->value === $field['type'] );
+		$files = array_filter( $fields, fn ( array $field ): bool => FieldType::isUpload( $field['type'] ) );
 
 		return array_diff( $page['keys'], array_column( $files, 'key' ) );
 	}

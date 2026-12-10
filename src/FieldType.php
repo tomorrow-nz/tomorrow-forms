@@ -25,15 +25,22 @@ enum FieldType: string {
 	case TrueFalse   = 'true_false';
 	case DatePicker  = 'date_picker';
 	case File        = 'file';
+	case Image       = 'image';
 	case Message     = 'message';
 	case Page        = 'page';
 	case Calculated  = 'calculated';
 	case Group       = 'group';
 
+	const UPLOADS = [ self::File, self::Image ];
+
 	const WITHOUT_CONTROL = [ self::Message, self::Page, self::Calculated ];
 
 	public static function supports( string $type ): bool {
 		return null !== self::tryFrom( $type );
+	}
+
+	public static function isUpload( mixed $type ): bool {
+		return in_array( self::tryFrom( (string) $type ), self::UPLOADS, true );
 	}
 
 	public function takesInput(): bool {

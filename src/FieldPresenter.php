@@ -24,7 +24,8 @@ final class FieldPresenter {
 
 		$output = match ( $field['type'] ?? '' ) {
 			FieldType::TrueFalse->value  => self::toggle( $field, $value ),
-			FieldType::File->value       => self::file( $value ),
+			FieldType::File->value,
+			FieldType::Image->value      => self::file( $value ),
 			FieldType::Textarea->value   => self::multiline( $field, $value ),
 			FieldType::Calculated->value => wp_kses_post( self::text( $value ) ),
 			FieldType::Group->value      => self::group( $field, $value ),

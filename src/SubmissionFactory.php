@@ -57,7 +57,8 @@ final class SubmissionFactory {
 	 */
 	public static function storable( array $field, mixed $posted ): mixed {
 		return match ( FieldType::tryFrom( (string) ( $field['type'] ?? '' ) ) ) {
-			FieldType::File       => self::REMOVE_FILE === $posted ? '' : ( self::storedFile( $field ) ?: '' ),
+			FieldType::File,
+			FieldType::Image      => self::REMOVE_FILE === $posted ? '' : ( self::storedFile( $field ) ?: '' ),
 			FieldType::TrueFalse  => self::text( $posted ) ? 1 : 0,
 			FieldType::Checkbox   => self::choices( $posted ),
 			FieldType::Select     => empty( $field['multiple'] ) ? self::text( $posted ) : self::choices( $posted ),

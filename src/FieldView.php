@@ -29,6 +29,8 @@ final class FieldView {
 
 	const PICKER_PATH = 'assets/date-picker.js';
 
+	const ANY_IMAGE = 'image/*';
+
 	const DISPLAY_FORMAT = 'd/m/Y';
 
 	const AUTOCOMPLETE_DEFAULTS = [
@@ -244,9 +246,10 @@ final class FieldView {
 				'type'  => 'date',
 				'value' => self::nativeDate( $value ),
 			],
-			FieldType::File => [
-				'type'     => $type->value,
-				'accept'   => self::accept( $field ),
+			FieldType::File,
+			FieldType::Image => [
+				'type'     => FieldType::File->value,
+				'accept'   => self::accept( $field ) ?: ( FieldType::Image === $type ? self::ANY_IMAGE : '' ),
 				'required' => ! empty( $field['required'] ) && ! SubmissionFactory::storedFile( $field ),
 			],
 			FieldType::TrueFalse => [

@@ -79,7 +79,7 @@ final class Validator {
 			return;
 		}
 
-		if ( FieldType::File->value === $field['type'] ) {
+		if ( FieldType::isUpload( $field['type'] ) ) {
 			return;
 		}
 

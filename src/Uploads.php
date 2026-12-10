@@ -51,7 +51,7 @@ final class Uploads {
 	 * Test a file on disk against the field's size and type limits and WordPress's allowed types.
 	 */
 	public static function violation( array $field, string $path, string $name ): ?string {
-		return self::sizeViolation( $field, (int) filesize( $path ) ) ?? self::typeViolation( $field, $path, $name );
+		return self::sizeViolation( $field, (int) filesize( $path ) ) ?? self::typeViolation( $field, $path, $name ) ?? self::imageViolation( $field, $path );
 	}
 
 	/**
@@ -85,7 +85,7 @@ final class Uploads {
 	}
 
 	private static function isFileField( array $field ): bool {
-		return FieldType::File->value === ( $field['type'] ?? '' );
+		return FieldType::isUpload( $field['type'] ?? '' );
 	}
 
 	private static function posted( array $files, string $key ): ?array {
@@ -131,6 +131,36 @@ final class Uploads {
 
 		if ( $allowed && ! in_array( $extension, $allowed, true ) ) {
 			return sprintf( __( 'File type must be %s.', 'tomorrow-forms' ), implode( ', ', $allowed ) );
+		}
+
+		return null;
+	}
+
+	/**
+	 * An image field takes only images, held to the pixel limits set on the field.
+	 */
+	private static function imageViolation( array $field, string $path ): ?string {
+		if ( FieldType::Image->value !== ( $field['type'] ?? '' ) ) {
+			return null;
+		}
+
+		$size = wp_getimagesize( $path );
+
+		if ( ! $size ) {
+			return __( 'Please choose an image.', 'tomorrow-forms' );
+		}
+
+		return self::dimensionViolation( __( 'width', 'tomorrow-forms' ), (int) $size[0], $field['min_width'] ?? 0, $field['max_width'] ?? 0 )
+			?? self::dimensionViolation( __( 'height', 'tomorrow-forms' ), (int) $size[1], $field['min_height'] ?? 0, $field['max_height'] ?? 0 );
+	}
+
+	private static function dimensionViolation( string $side, int $pixels, mixed $min, mixed $max ): ?string {
+		if ( $min && $pixels < (int) $min ) {
+			return sprintf( __( 'Image %1$s must be at least %2$dpx.', 'tomorrow-forms' ), $side, (int) $min );
+		}
+
+		if ( $max && $pixels > (int) $max ) {
+			return sprintf( __( 'Image %1$s must not exceed %2$dpx.', 'tomorrow-forms' ), $side, (int) $max );
 		}
 
 		return null;

@@ -15,7 +15,7 @@ final class Groups {
 
 	const ID_PATH = '_id_path';
 
-	const NOT_NESTED = [ FieldType::File, FieldType::Page, FieldType::Calculated, FieldType::Password ];
+	const NOT_NESTED = [ FieldType::File, FieldType::Image, FieldType::Page, FieldType::Calculated, FieldType::Password ];
 
 	/**
 	 * The sub-fields that can be shown, each posting under the group and prefilled from the group's value.
