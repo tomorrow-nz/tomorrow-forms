@@ -22,6 +22,8 @@ final class Renderer {
 
 	const SCRIPT_PATH = 'assets/forms.js';
 
+	const STYLE_PATH = 'assets/forms.css';
+
 	const HONEYPOT_NAME = 'email_for_non_humans';
 
 	const BOOLEAN_ARGS = [ 'display_title', 'display_description', 'honeypot' ];
@@ -83,18 +85,38 @@ final class Renderer {
 
 		$args = self::args( $form, $args );
 
-		return self::compile( 'forms/form.twig', self::formContext( $form, $args ) );
+		return self::lateStyle() . self::compile( 'forms/form.twig', self::formContext( $form, $args ) );
 	}
 
 	/**
-	 * Load the form script; af_enqueue() calls this for pages that print a form after the footer scripts are decided.
+	 * Load the form script and stylesheet; af_enqueue() calls this for pages that print a form after the footer scripts are decided.
 	 */
 	public static function enqueue(): void {
-		if ( ! apply_filters( 'tomorrow/forms/enqueue_script', true ) ) {
-			return;
+		if ( apply_filters( 'tomorrow/forms/enqueue_script', true ) ) {
+			wp_enqueue_script_module( self::SCRIPT_HANDLE, Forms::url( self::SCRIPT_PATH ), [], self::version( self::SCRIPT_PATH ) );
 		}
 
-		wp_enqueue_script_module( self::SCRIPT_HANDLE, Forms::url( self::SCRIPT_PATH ), [], (string) filemtime( Forms::path( self::SCRIPT_PATH ) ) );
+		if ( apply_filters( 'tomorrow/forms/enqueue_style', true ) ) {
+			wp_enqueue_style( self::SCRIPT_HANDLE, Forms::url( self::STYLE_PATH ), [], self::version( self::STYLE_PATH ) );
+		}
+	}
+
+	private static function version( string $path ): string {
+		return (string) filemtime( Forms::path( $path ) );
+	}
+
+	/**
+	 * A form rendered after the head prints the stylesheet with it, rather than leaving it for the footer.
+	 */
+	private static function lateStyle(): string {
+		if ( ! did_action( 'wp_head' ) || ! wp_style_is( self::SCRIPT_HANDLE ) || wp_style_is( self::SCRIPT_HANDLE, 'done' ) ) {
+			return '';
+		}
+
+		ob_start();
+		wp_print_styles( self::SCRIPT_HANDLE );
+
+		return (string) ob_get_clean();
 	}
 
 	private static function args( Form $form, array $args ): array {

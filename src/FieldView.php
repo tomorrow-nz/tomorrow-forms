@@ -91,13 +91,15 @@ final class FieldView {
 		$instructions = wp_kses_post( (string) ( $field['instructions'] ?? '' ) );
 		$required     = ! empty( $field['required'] );
 		$described_by = self::describedBy( $type, $id, $instructions );
+		$label        = wp_kses_post( (string) ( $field['label'] ?? '' ) );
 
 		return [
 			'field'                 => $field,
 			'type'                  => $type->value,
 			'template'              => "forms/fields/{$type->value}.twig",
 			'id'                    => $id,
-			'label'                 => wp_kses_post( (string) ( $field['label'] ?? '' ) ),
+			'label'                 => $label,
+			'label_id'              => "{$id}-label",
 			'required'              => $required,
 			'announce_required'     => $required && FieldType::Checkbox === $type,
 			'required_label'        => __( 'required', 'tomorrow-forms' ),
@@ -107,7 +109,7 @@ final class FieldView {
 			'instructions_id'       => "{$id}-instructions",
 			'instruction_placement' => $instruction_placement,
 			'error_id'              => "{$id}-error",
-			'group'                 => Attributes::clean( [ 'aria-describedby' => $described_by ] ),
+			'group'                 => self::group( $type, $label ? "{$id}-label" : '', $described_by ),
 			'input'                 => self::input( $field, $type, $id, $described_by ),
 			'value'                 => self::value( $field ),
 			'choices'               => self::choices( $field, $type, $id ),
@@ -131,6 +133,21 @@ final class FieldView {
 
 	private static function isGrouped( FieldType $type ): bool {
 		return in_array( $type, [ FieldType::Checkbox, FieldType::Radio, FieldType::ButtonGroup ], true );
+	}
+
+	/**
+	 * A set of checkboxes or radios is announced as one group named by the field label.
+	 */
+	private static function group( FieldType $type, string $label_id, string $described_by ): array {
+		if ( ! self::isGrouped( $type ) ) {
+			return [];
+		}
+
+		return Attributes::clean( [
+			'role'             => FieldType::Checkbox === $type ? 'group' : 'radiogroup',
+			'aria-labelledby'  => $label_id,
+			'aria-describedby' => $described_by,
+		] );
 	}
 
 	private static function describedBy( FieldType $type, string $id, string $instructions ): string {

@@ -60,6 +60,18 @@ Each update fires `af:calculated` with `detail.key`, `detail.name` and `detail.v
 
 A theme can override any template by adding a file with the same name under its own `views/forms/` directory.
 
+## Styling
+
+A page with a form loads `assets/forms.css`: a small baseline that lays fields out with flexbox, honours each ACF field's width, makes inputs full width and styles validation errors and the multi-page steps. It keeps the field padding and label spacing ACF's stylesheet gave a front-end form, so a theme styled on top of Advanced Forms looks the same.
+
+The layout rules have no specificity, so any theme rule replaces them. Spacing and the error colour are custom properties on `.af-form`: `--af-field-padding`, `--af-label-gap` and `--af-error-color`.
+
+To ship no styles at all:
+
+```php
+add_filter( 'tomorrow/forms/enqueue_style', '__return_false' );
+```
+
 ## Compatibility
 
 The plugin stores forms and entries in the `af_form` and `af_entry` post types and provides the `af/…` hooks, the `af_*` functions and the `advanced_form()` function and shortcode, so sites built on the Advanced Forms plugin keep their forms, settings, entries and theme code. It does nothing while that plugin is active.

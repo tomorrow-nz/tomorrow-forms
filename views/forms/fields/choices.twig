@@ -1,10 +1,12 @@
 {% autoescape 'html' %}
-<div class="af-choices af-{{ type|replace({ '_': '-' }) }}-list -{{ layout }}" id="{{ id }}">
+<ul class="af-choices af-{{ type }}-list acf-{{ type }}-list {{ layout == 'horizontal' ? 'acf-hl' : 'acf-bl' }} -{{ layout }}" id="{{ id }}">
 	{% for choice in choices %}
-		<label class="af-choice" for="{{ choice.input.id }}">
-			<input{% include 'forms/attributes.twig' with { attributes: choice.input } only %}>
-			<span class="af-choice-label">{{ choice.label|raw }}</span>
-		</label>
+		<li>
+			<label class="af-choice{{ choice.input.checked|default(false) ? ' selected' }}" for="{{ choice.input.id }}">
+				<input{% include 'forms/attributes.twig' with { attributes: choice.input } only %}>
+				<span class="af-choice-label">{{ choice.label|raw }}</span>
+			</label>
+		</li>
 	{% endfor %}
-</div>
+</ul>
 {% endautoescape %}

@@ -199,7 +199,7 @@ class FieldViewTest extends TestCase {
 		$this->assertTrue( $context['grouped'] );
 		$this->assertTrue( $context['announce_required'] );
 		$this->assertSame( 'horizontal', $context['layout'] );
-		$this->assertSame( [ 'aria-describedby' => 'acf-field_name-error' ], $context['group'] );
+		$this->assertSame( [ 'role' => 'group', 'aria-labelledby' => 'acf-field_name-label', 'aria-describedby' => 'acf-field_name-error' ], $context['group'] );
 		$this->assertSame( [
 			'type'    => 'checkbox',
 			'id'      => 'acf-field_name-1',

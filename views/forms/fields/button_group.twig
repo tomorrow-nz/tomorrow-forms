@@ -1,1 +1,10 @@
-{% include 'forms/fields/choices.twig' %}
+{% autoescape 'html' %}
+<div class="af-choices af-button-group acf-button-group -{{ layout }}" id="{{ id }}">
+	{% for choice in choices %}
+		<label class="af-choice{{ choice.input.checked|default(false) ? ' selected' }}" for="{{ choice.input.id }}">
+			<input{% include 'forms/attributes.twig' with { attributes: choice.input } only %}>
+			<span class="af-choice-label">{{ choice.label|raw }}</span>
+		</label>
+	{% endfor %}
+</div>
+{% endautoescape %}

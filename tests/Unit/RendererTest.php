@@ -37,6 +37,10 @@ class RendererTest extends TestCase {
 
 	private array $enqueued = [];
 
+	private array $styles = [];
+
+	private bool $head_printed = false;
+
 	protected function setUp(): void {
 		parent::setUp();
 
@@ -392,7 +396,7 @@ class RendererTest extends TestCase {
 		$this->assertSame( 'af-field-instructions -placement-field', $field->getAttribute( 'class' ) );
 	}
 
-	public function test_choice_groups_use_a_fieldset_and_legend(): void {
+	public function test_choice_groups_are_labelled_lists_in_acf_markup(): void {
 		$this->fields = [
 			$this->field( [
 				'key'               => 'field_topics',
@@ -406,14 +410,17 @@ class RendererTest extends TestCase {
 			] ),
 		];
 
-		$html     = Renderer::render( self::FORM_KEY );
-		$fieldset = $this->query( $html, '//div[@data-key="field_topics"]/fieldset' )->item( 0 );
-		$boxes    = $this->query( $html, '//fieldset//input[@type="checkbox"]' );
-		$wrapper  = $this->query( $html, '//div[@data-key="field_topics"]' )->item( 0 );
+		$html    = Renderer::render( self::FORM_KEY );
+		$group   = $this->query( $html, '//div[@data-key="field_topics"]/div[@role="group"]' )->item( 0 );
+		$boxes   = $this->query( $html, '//ul[contains(@class,"acf-checkbox-list")]/li/label/input[@type="checkbox"]' );
+		$wrapper = $this->query( $html, '//div[@data-key="field_topics"]' )->item( 0 );
+		$label   = $this->query( $html, '//div[contains(@class,"acf-label")]/label[@id="acf-field_topics-label"]' )->item( 0 );
 
-		$this->assertSame( 'acf-field_topics-error', $fieldset->getAttribute( 'aria-describedby' ) );
-		$this->assertStringContainsString( 'Topics', $this->query( $html, '//fieldset/legend' )->item( 0 )->textContent );
-		$this->assertCount( 1, $this->query( $html, '//legend/span[@role="img"][@aria-label="required"]' ) );
+		$this->assertSame( 'acf-field_topics-error', $group->getAttribute( 'aria-describedby' ) );
+		$this->assertSame( 'acf-field_topics-label', $group->getAttribute( 'aria-labelledby' ) );
+		$this->assertStringContainsString( 'Topics', $label->textContent );
+		$this->assertCount( 1, $this->query( $html, '//label/span[@role="img"][@aria-label="required"]' ) );
+		$this->assertSame( 'af-choice selected', $boxes->item( 1 )->parentNode->getAttribute( 'class' ) );
 		$this->assertCount( 2, $boxes );
 		$this->assertSame( 'acf[field_topics][]', $boxes->item( 0 )->getAttribute( 'name' ) );
 		$this->assertFalse( $boxes->item( 0 )->hasAttribute( 'checked' ) );
@@ -506,6 +513,25 @@ class RendererTest extends TestCase {
 		$this->assertSame( 'https://example.test/wp-content/plugins/tomorrow-forms/assets/forms.js', $this->enqueued[0][1] );
 	}
 
+	public function test_stylesheet_is_enqueued_unless_the_theme_opts_out(): void {
+		Renderer::render( self::FORM_KEY );
+
+		Filters\expectApplied( 'tomorrow/forms/enqueue_style' )->andReturn( false );
+
+		Renderer::render( self::FORM_KEY );
+
+		$this->assertCount( 1, $this->styles );
+		$this->assertSame( 'https://example.test/wp-content/plugins/tomorrow-forms/assets/forms.css', $this->styles[0][1] );
+	}
+
+	public function test_form_rendered_after_the_head_carries_the_stylesheet(): void {
+		$this->assertStringStartsWith( '<form', trim( Renderer::render( self::FORM_KEY ) ) );
+
+		$this->head_printed = true;
+
+		$this->assertStringStartsWith( '<link rel="stylesheet" id="tomorrow-forms-css">', Renderer::render( self::FORM_KEY ) );
+	}
+
 	public function test_library_views_are_the_last_timber_location(): void {
 		$locations = Renderer::addViewsLocation( [ Loader::MAIN_NAMESPACE => [ '/theme/', '/theme/views/' ] ] );
 
@@ -557,6 +583,14 @@ class RendererTest extends TestCase {
 		Functions\when( 'current_user_can' )->justReturn( false );
 		Functions\when( 'wp_enqueue_script_module' )->alias( function ( ...$arguments ): void {
 			$this->enqueued[] = $arguments;
+		} );
+		Functions\when( 'wp_enqueue_style' )->alias( function ( ...$arguments ): void {
+			$this->styles[] = $arguments;
+		} );
+		Functions\when( 'did_action' )->alias( fn() => $this->head_printed ? 1 : 0 );
+		Functions\when( 'wp_style_is' )->alias( fn( $handle, $status = 'enqueued' ) => 'enqueued' === $status );
+		Functions\when( 'wp_print_styles' )->alias( function ( $handle ): void {
+			echo "<link rel=\"stylesheet\" id=\"{$handle}-css\">";
 		} );
 	}
 

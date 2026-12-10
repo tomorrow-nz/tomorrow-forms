@@ -752,10 +752,18 @@ const updateRangeOutput = (input) => {
     }
 };
 
+// ACF marks the label of a ticked option, and theme styles for the ticked state are written against that class.
+const markSelected = (field) => {
+    field?.querySelectorAll('.af-choice input').forEach((input) => {
+        input.closest('.af-choice').classList.toggle('selected', input.checked);
+    });
+};
+
 const onInput = (form, event) => {
     const field = event.target.closest?.(FIELD);
 
     updateRangeOutput(event.target);
+    markSelected(field);
     applyConditions(form);
 
     if (field?.classList.contains(INVALID_CLASSES[0])) {

@@ -1,0 +1,261 @@
+.af-form {
+	--af-field-padding: 16px;
+	--af-label-gap: 10px;
+	--af-error-color: #b32d2e;
+}
+
+.af-form [hidden],
+.af-form .acf-hidden {
+	display: none !important;
+}
+
+/* Layout: zero specificity, so any theme rule replaces it. */
+:where(.af-fields) {
+	display: flex;
+	flex-wrap: wrap;
+}
+
+:where(.af-fields > *) {
+	box-sizing: border-box;
+	min-width: 0;
+	width: 100%;
+}
+
+/* Spacing themes built on ACF already adjust, kept at ACF's specificity. */
+:where(.af-form) .acf-field,
+:where(.af-form) .acf-field .acf-label,
+:where(.af-form) .acf-field .acf-input {
+	box-sizing: border-box;
+	position: relative;
+}
+
+:where(.af-form) .acf-fields > .acf-field {
+	margin: 0;
+	padding: var(--af-field-padding);
+}
+
+:where(.af-form) .acf-field .acf-label {
+	margin: 0 0 var(--af-label-gap);
+}
+
+:where(.af-form) .acf-field .acf-label label {
+	display: block;
+	font-weight: 500;
+	margin: 0 0 3px;
+	padding: 0;
+}
+
+:where(.af-form) .acf-field input:where([type="text"], [type="email"], [type="url"], [type="password"], [type="number"], [type="date"], [type="tel"], [type="search"]),
+:where(.af-form) .acf-field textarea,
+:where(.af-form) .acf-field select {
+	box-sizing: border-box;
+	line-height: 1.4;
+	margin: 0;
+	width: 100%;
+}
+
+:where(.af-form) .acf-field textarea {
+	resize: vertical;
+}
+
+:where(.af-form) .af-submit {
+	padding: 15px 12px;
+}
+
+:where(.af-form) .hide-label .af-label {
+	display: none;
+}
+
+:where(.af-field-instructions) {
+	margin: 0;
+}
+
+:where(.af-field-instructions.-placement-field) {
+	margin-top: 5px;
+}
+
+/* Label beside the field */
+:where(.af-form) .acf-fields.-left > .acf-field {
+	display: grid;
+	grid-template-columns: 20% minmax(0, 1fr);
+}
+
+:where(.af-form) .acf-fields.-left > .acf-field > .acf-label {
+	margin: 0;
+	padding-right: 12px;
+}
+
+:where(.af-form) .acf-fields.-left > .acf-field > :not(.acf-label) {
+	grid-column: 2;
+}
+
+@media (max-width: 640px) {
+	:where(.af-form) .acf-fields.-left > .acf-field {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	:where(.af-form) .acf-fields.-left > .acf-field > .acf-label {
+		margin-bottom: var(--af-label-gap);
+	}
+
+	:where(.af-form) .acf-fields.-left > .acf-field > :not(.acf-label) {
+		grid-column: 1;
+	}
+}
+
+/* Checkbox, radio and button group options */
+:where(.af-form) ul.af-choices {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+:where(.af-form) .acf-hl {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 20px;
+}
+
+:where(.af-choice input) {
+	margin: 0 4px 0 0;
+	vertical-align: middle;
+}
+
+:where(.af-button-group) {
+	display: inline-flex;
+}
+
+:where(.af-button-group.-vertical) {
+	flex-direction: column;
+}
+
+:where(.af-button-group .af-choice) {
+	border: 1px solid;
+	cursor: pointer;
+	flex: 1;
+	margin: 0 0 0 -1px;
+	padding: 5px 10px;
+	text-align: center;
+	white-space: nowrap;
+}
+
+:where(.af-button-group .af-choice.selected) {
+	background: color-mix(in srgb, currentColor 15%, transparent);
+	font-weight: 600;
+}
+
+:where(.af-button-group .af-choice:has(:focus-visible)) {
+	outline: 2px solid;
+	outline-offset: 2px;
+}
+
+:where(.af-button-group input) {
+	block-size: 1px;
+	clip-path: inset(50%);
+	inline-size: 1px;
+	overflow: hidden;
+	position: absolute;
+}
+
+/* Prepended and appended text */
+:where(.af-input:has(> .af-input-prepend, > .af-input-append)) {
+	align-items: stretch;
+	display: flex;
+}
+
+:where(.af-input-wrap) {
+	flex: 1;
+	min-width: 0;
+}
+
+:where(.af-input-prepend, .af-input-append) {
+	align-items: center;
+	border: 1px solid;
+	display: flex;
+	padding: 4px 8px;
+}
+
+/* Validation and submission messages */
+:where(.af-form) .acf-required {
+	color: var(--af-error-color);
+}
+
+:where(.af-field-error) {
+	color: var(--af-error-color);
+	font-size: 0.875em;
+	margin: 6px 0 0;
+}
+
+:where(.af-field.af-field-invalid) :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), textarea, select) {
+	border-color: var(--af-error-color);
+}
+
+:where(.af-messages:not(:empty)) {
+	margin-bottom: 16px;
+}
+
+:where(.af-messages:focus) {
+	outline: none;
+}
+
+:where(.af-form-error) {
+	border-left: 4px solid var(--af-error-color);
+	color: var(--af-error-color);
+	padding: 8px 12px;
+}
+
+:where(.af-form.af-submitting) :where(.af-submit-button) {
+	cursor: progress;
+	opacity: 0.6;
+}
+
+:where(.af-calculating) {
+	opacity: 0.6;
+}
+
+/* Multi-page steps */
+:where(.af-page-wrap) {
+	display: flex;
+	gap: 4px 24px;
+	flex-wrap: wrap;
+	padding: var(--af-field-padding);
+}
+
+:where(.af-page-button) {
+	align-items: center;
+	appearance: none;
+	background: none;
+	border: 0;
+	color: inherit;
+	cursor: pointer;
+	display: flex;
+	font: inherit;
+	gap: 8px;
+	padding: 4px 0;
+}
+
+:where(.af-page-button:disabled) {
+	cursor: default;
+	opacity: 0.5;
+}
+
+:where(.af-page-button.current) {
+	font-weight: 600;
+}
+
+:where(.af-page-button .index) {
+	border: 1px solid;
+	border-radius: 999px;
+	font-size: 0.75em;
+	line-height: 1.75em;
+	min-width: 1.75em;
+	text-align: center;
+}
+
+:where(.af-page-button.current .index) {
+	background: color-mix(in srgb, currentColor 15%, transparent);
+}
+
+:where(.af-previous-button, .af-next-button) {
+	margin-right: 10px;
+}

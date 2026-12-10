@@ -12,31 +12,22 @@
 	{%- endif -%}
 {% endset %}
 <div{% include 'forms/attributes.twig' with { attributes: wrapper } only %}>
-	{% if grouped %}
-		<fieldset class="af-fieldset"{% include 'forms/attributes.twig' with { attributes: group } only %}>
-			<legend class="af-label acf-label">{{ label|raw }}{{ mark|raw }}</legend>
+	{% if label or (instructions and instruction_placement == 'label') %}
+		<div class="af-label acf-label">
+			{% if label and grouped %}
+				<label id="{{ label_id }}">{{ label|raw }}{{ mark|raw }}</label>
+			{% elseif takes_input %}
+				<label for="{{ id }}">{{ label|raw }}{{ mark|raw }}</label>
+			{% elseif label %}
+				<span class="af-label-text">{{ label|raw }}</span>
+			{% endif %}
 			{% if instruction_placement == 'label' %}{{ help|raw }}{% endif %}
-
-			<div class="af-input acf-input">
-				{% include template %}
-			</div>
-		</fieldset>
-	{% else %}
-		{% if label or (instructions and instruction_placement == 'label') %}
-			<div class="af-label acf-label">
-				{% if takes_input %}
-					<label for="{{ id }}">{{ label|raw }}{{ mark|raw }}</label>
-				{% elseif label %}
-					<span class="af-label-text">{{ label|raw }}</span>
-				{% endif %}
-				{% if instruction_placement == 'label' %}{{ help|raw }}{% endif %}
-			</div>
-		{% endif %}
-
-		<div class="af-input acf-input">
-			{% include template %}
 		</div>
 	{% endif %}
+
+	<div class="af-input acf-input"{% include 'forms/attributes.twig' with { attributes: group } only %}>
+		{% include template %}
+	</div>
 
 	{% if instruction_placement != 'label' %}{{ help|raw }}{% endif %}
 
