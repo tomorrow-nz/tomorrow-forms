@@ -15,7 +15,7 @@ class SubmissionControllerTest extends TestCase {
 
 	const FIELDS = [
 		[ 'key' => 'field_name', 'name' => 'name', 'label' => 'Name', 'type' => 'text' ],
-		[ 'key' => 'field_consent', 'name' => 'consent', 'label' => 'Consent', 'type' => 'group', 'required' => 1 ],
+		[ 'key' => 'field_consent', 'name' => 'consent', 'label' => 'Consent', 'type' => 'gallery', 'required' => 1 ],
 	];
 
 	public static function setUpBeforeClass(): void {

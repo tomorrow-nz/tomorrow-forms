@@ -220,7 +220,7 @@ class RendererTest extends TestCase {
 	}
 
 	public function test_a_required_unsupported_field_closes_the_form(): void {
-		$this->fields = [ $this->field(), $this->field( [ 'key' => 'field_consent', 'name' => 'consent', 'label' => 'Consent <b>', 'type' => 'group', 'required' => 1 ] ) ];
+		$this->fields = [ $this->field(), $this->field( [ 'key' => 'field_consent', 'name' => 'consent', 'label' => 'Consent <b>', 'type' => 'gallery', 'required' => 1 ] ) ];
 
 		$html = Renderer::render( self::FORM_KEY );
 
@@ -232,7 +232,7 @@ class RendererTest extends TestCase {
 
 		$html = Renderer::render( self::FORM_KEY );
 
-		$this->assertStringContainsString( 'Consent &lt;b&gt; (field_consent, group)', $html );
+		$this->assertStringContainsString( 'Consent &lt;b&gt; (field_consent, gallery)', $html );
 		$this->assertCount( 0, $this->query( $html, '//input' ) );
 	}
 

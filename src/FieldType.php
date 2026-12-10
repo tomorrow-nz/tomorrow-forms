@@ -28,6 +28,7 @@ enum FieldType: string {
 	case Message     = 'message';
 	case Page        = 'page';
 	case Calculated  = 'calculated';
+	case Group       = 'group';
 
 	const WITHOUT_CONTROL = [ self::Message, self::Page, self::Calculated ];
 

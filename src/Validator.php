@@ -29,7 +29,7 @@ final class Validator {
 	public static function validate( Submission $submission, array $uploads = [] ): void {
 		acf_reset_validation_errors();
 
-		foreach ( array_filter( $submission->fields, self::takesInput( ... ) ) as $field ) {
+		foreach ( array_filter( self::flat( $submission->fields ), self::takesInput( ... ) ) as $field ) {
 			self::validateField( $submission, $field, $uploads[ $field['key'] ] ?? null );
 		}
 
@@ -48,7 +48,26 @@ final class Validator {
 	}
 
 	private static function takesInput( array $field ): bool {
-		return (bool) FieldType::tryFrom( (string) $field['type'] )?->takesInput();
+		$type = FieldType::tryFrom( (string) $field['type'] );
+
+		return FieldType::Group !== $type && (bool) $type?->takesInput();
+	}
+
+	/**
+	 * The submitted fields with each group followed by the sub-fields it shows, which are validated as fields of their own.
+	 */
+	private static function flat( array $fields ): array {
+		$flat = [];
+
+		foreach ( $fields as $field ) {
+			$flat[] = $field;
+
+			if ( FieldType::Group->value === $field['type'] ) {
+				array_push( $flat, ...self::flat( Groups::submitted( $field ) ) );
+			}
+		}
+
+		return $flat;
 	}
 
 	private static function validateField( Submission $submission, array $field, ?array $upload ): void {
@@ -178,7 +197,7 @@ final class Validator {
 			$message   = self::plain( $error['message'] ?? '' );
 			$field_key = self::fieldKey( (string) ( $error['input'] ?? '' ) );
 
-			if ( null === $field_key || null === $submission->field( $field_key ) ) {
+			if ( null === $field_key || ! in_array( $field_key, array_column( self::flat( $submission->fields ), 'key' ), true ) ) {
 				$submission->addError( $message );
 
 				continue;

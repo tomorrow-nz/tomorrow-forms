@@ -11,7 +11,7 @@ class UnsupportedNoticeTest extends TestCase {
 	const FIELDS = [
 		[ 'key' => 'field_name', 'name' => 'name', 'label' => 'Name', 'type' => 'text' ],
 		[ 'key' => 'field_rows', 'name' => 'rows', 'label' => 'Rows <b>', 'type' => 'repeater' ],
-		[ 'key' => 'field_consent', 'name' => 'consent', 'label' => 'Consent', 'type' => 'group', 'required' => 1 ],
+		[ 'key' => 'field_consent', 'name' => 'consent', 'label' => 'Consent', 'type' => 'gallery', 'required' => 1 ],
 	];
 
 	private array $fields = self::FIELDS;
@@ -34,7 +34,7 @@ class UnsupportedNoticeTest extends TestCase {
 
 		$this->assertStringContainsString( 'notice-error', $notice );
 		$this->assertStringContainsString( '<li>Rows &lt;b&gt; (field_rows, repeater)</li>', $notice );
-		$this->assertStringContainsString( 'Consent (field_consent, group)', $notice );
+		$this->assertStringContainsString( 'Consent (field_consent, gallery)', $notice );
 		$this->assertStringNotContainsString( 'field_name', $notice );
 	}
 

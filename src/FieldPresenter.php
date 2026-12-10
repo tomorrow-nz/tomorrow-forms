@@ -27,6 +27,7 @@ final class FieldPresenter {
 			FieldType::File->value       => self::file( $value ),
 			FieldType::Textarea->value   => self::multiline( $field, $value ),
 			FieldType::Calculated->value => wp_kses_post( self::text( $value ) ),
+			FieldType::Group->value      => self::group( $field, $value ),
 			default                      => esc_html( self::text( $value ) ),
 		};
 
@@ -43,6 +44,19 @@ final class FieldPresenter {
 		);
 
 		return '<table class="af-field-include">' . implode( '', $rows ) . '</table>';
+	}
+
+	/**
+	 * A group's sub-fields as a table of their own, from the group's value keyed by sub-field name.
+	 */
+	private static function group( array $field, mixed $value ): string {
+		$values = is_array( $value ) ? $value : [];
+		$fields = array_map(
+			fn ( array $sub_field ): array => [ 'value' => $values[ $sub_field['name'] ] ?? '' ] + $sub_field,
+			(array) ( $field['sub_fields'] ?? [] )
+		);
+
+		return self::table( $fields );
 	}
 
 	private static function isSecret( array $field ): bool {

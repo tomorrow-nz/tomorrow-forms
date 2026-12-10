@@ -308,7 +308,8 @@ final class Renderer {
 		$legacy  = $form->toArray();
 		$context = FieldView::context( $field, self::instructionPlacement( $field, $legacy, $args ), $id_suffix );
 
-		$context['wrapper'] = self::wrapperAttributes( $field, $form, $args, $page );
+		$context['wrapper']    = self::wrapperAttributes( $field, $form, $args, $page );
+		$context['sub_fields'] = self::subFields( $field, $form, $args, $id_suffix );
 		$context['form']    = $legacy;
 		$context['args']    = $args;
 
@@ -317,6 +318,20 @@ final class Renderer {
 		echo self::compile( 'forms/field.twig', $context );
 
 		Hooks::fieldAction( 'af/field/after_field', $field, $field, $legacy, $args );
+	}
+
+	private static function subFields( array $field, Form $form, array $args, string $id_suffix ): string {
+		if ( FieldType::Group->value !== $field['type'] ) {
+			return '';
+		}
+
+		ob_start();
+
+		foreach ( Rows::mark( Groups::subFields( $field ) ) as $sub_field ) {
+			self::field( $sub_field, $form, $args, $id_suffix, [], null );
+		}
+
+		return (string) ob_get_clean();
 	}
 
 	private static function instructionPlacement( array $field, array $legacy, array $args ): string {

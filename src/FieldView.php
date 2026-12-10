@@ -91,7 +91,7 @@ final class FieldView {
 	 */
 	public static function context( array $field, string $instruction_placement, string $id_suffix = '' ): array {
 		$type         = FieldType::from( $field['type'] );
-		$id           = self::ID_PREFIX . $field['key'] . $id_suffix;
+		$id           = self::ID_PREFIX . ( $field[ Groups::ID_PATH ] ?? $field['key'] ) . $id_suffix;
 		$instructions = wp_kses_post( (string) ( $field['instructions'] ?? '' ) );
 		$required     = ! empty( $field['required'] );
 		$described_by = self::describedBy( $type, $id, $instructions );
@@ -137,7 +137,7 @@ final class FieldView {
 	}
 
 	private static function isGrouped( FieldType $type ): bool {
-		return in_array( $type, [ FieldType::Checkbox, FieldType::Radio, FieldType::ButtonGroup ], true );
+		return in_array( $type, [ FieldType::Checkbox, FieldType::Radio, FieldType::ButtonGroup, FieldType::Group ], true );
 	}
 
 	/**
@@ -149,7 +149,7 @@ final class FieldView {
 		}
 
 		return Attributes::clean( [
-			'role'             => FieldType::Checkbox === $type ? 'group' : 'radiogroup',
+			'role'             => in_array( $type, [ FieldType::Checkbox, FieldType::Group ], true ) ? 'group' : 'radiogroup',
 			'aria-labelledby'  => $label_id,
 			'aria-describedby' => $described_by,
 		] );
@@ -277,7 +277,7 @@ final class FieldView {
 	}
 
 	private static function name( array $field, FieldType $type ): string {
-		$name = "acf[{$field['key']}]";
+		$name = $field[ Groups::INPUT_NAME ] ?? "acf[{$field['key']}]";
 
 		return self::isMultiple( $field, $type ) ? $name . '[]' : $name;
 	}
@@ -314,7 +314,7 @@ final class FieldView {
 			return self::options( self::withEmptyOption( $field, $choices ), $values );
 		}
 
-		if ( ! self::isGrouped( $type ) ) {
+		if ( ! self::isGrouped( $type ) || FieldType::Group === $type ) {
 			return [];
 		}
 

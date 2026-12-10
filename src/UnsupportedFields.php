@@ -14,7 +14,10 @@ final class UnsupportedFields {
 	const EDITOR_CAPABILITY = 'edit_posts';
 
 	public static function in( array $fields ): array {
-		return array_values( array_filter( $fields, fn ( array $field ): bool => ! FieldType::supports( (string) $field['type'] ) ) );
+		$unsupported = array_filter( $fields, fn ( array $field ): bool => ! FieldType::supports( (string) $field['type'] ) );
+		$groups      = array_filter( $fields, fn ( array $field ): bool => FieldType::Group->value === $field['type'] );
+
+		return array_values( array_merge( $unsupported, ...array_map( Groups::unsupported( ... ), array_values( $groups ) ) ) );
 	}
 
 	/**

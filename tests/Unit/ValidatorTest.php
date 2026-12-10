@@ -50,6 +50,24 @@ class ValidatorTest extends TestCase {
 		$this->assertFalse( $submission->failed() );
 	}
 
+	public function test_group_sub_fields_take_their_own_errors(): void {
+		$this->acfRejects = [ 'field_email' => 'Not an email' ];
+
+		$group = self::field( 'field_contact', 'group', [ 'field_phone' => '', 'field_email' => 'nope' ], [
+			'sub_fields' => [
+				[ 'key' => 'field_phone', 'name' => 'phone', 'label' => 'Phone', 'type' => 'text', 'required' => 1 ],
+				[ 'key' => 'field_email', 'name' => 'email', 'label' => 'Email', 'type' => 'email' ],
+			],
+		] );
+
+		$submission = self::submission( [ $group ] );
+
+		Validator::validate( $submission );
+
+		$this->assertSame( [ 'field_phone' => 'Phone is required', 'field_email' => 'Not an email' ], $submission->fieldErrors );
+		$this->assertSame( [], $submission->errors );
+	}
+
 	public function test_required_fields_are_enforced_on_the_server(): void {
 		$submission = self::submission( [
 			self::field( 'field_name', 'text', '', [ 'required' => 1 ] ),

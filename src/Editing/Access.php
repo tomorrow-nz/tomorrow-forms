@@ -17,6 +17,8 @@ final class Access {
 
 	const PUBLIC_ROLES_HOOK = 'tomorrow/forms/editing/public_roles';
 
+	const EDIT_POST_HOOK = 'tomorrow/forms/editing/may_edit_post';
+
 	const CREATE_USERS = 'create_users';
 
 	const PROMOTE_USERS = 'promote_users';
@@ -67,11 +69,18 @@ final class Access {
 			return self::isAuthor( $post_id ) ? null : ( $own_posts ?: __( 'You can only edit your own content.', 'tomorrow-forms' ) );
 		}
 
-		if ( ! $settings || current_user_can( 'edit_post', $post_id ) ) {
+		if ( ! $settings || self::mayEditPost( $post_id, $form ) ) {
 			return null;
 		}
 
 		return __( 'You are not allowed to edit this content.', 'tomorrow-forms' );
+	}
+
+	/**
+	 * WordPress decides, unless a theme grants more, such as a retailer editing the one store their account is tied to.
+	 */
+	private static function mayEditPost( int $post_id, array $form ): bool {
+		return (bool) apply_filters( self::EDIT_POST_HOOK, current_user_can( 'edit_post', $post_id ), $post_id, $form );
 	}
 
 	public static function userDenial( int $user_id ): ?string {

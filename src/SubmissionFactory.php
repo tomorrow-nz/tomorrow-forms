@@ -63,6 +63,7 @@ final class SubmissionFactory {
 			FieldType::Select     => empty( $field['multiple'] ) ? self::text( $posted ) : self::choices( $posted ),
 			FieldType::DatePicker => Conditions::storedDate( self::text( $posted ) ),
 			FieldType::Calculated => '',
+			FieldType::Group      => Groups::storable( $field, $posted ),
 			default               => self::text( $posted ),
 		};
 	}

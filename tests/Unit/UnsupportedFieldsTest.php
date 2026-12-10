@@ -11,7 +11,7 @@ class UnsupportedFieldsTest extends TestCase {
 	const FIELDS = [
 		[ 'key' => 'field_name', 'name' => 'name', 'label' => 'Name', 'type' => 'text', 'required' => 1 ],
 		[ 'key' => 'field_rows', 'name' => 'rows', 'label' => 'Rows', 'type' => 'repeater' ],
-		[ 'key' => 'field_consent', 'name' => 'consent', 'label' => 'Consent', 'type' => 'group', 'required' => 1 ],
+		[ 'key' => 'field_consent', 'name' => 'consent', 'label' => 'Consent', 'type' => 'gallery', 'required' => 1 ],
 	];
 
 	protected function setUp(): void {
@@ -42,7 +42,7 @@ class UnsupportedFieldsTest extends TestCase {
 
 		$message = UnsupportedFields::closure( self::FIELDS );
 
-		$this->assertStringContainsString( 'Consent (field_consent, group)', $message );
+		$this->assertStringContainsString( 'Consent (field_consent, gallery)', $message );
 		$this->assertStringNotContainsString( 'field_rows', $message );
 	}
 }
