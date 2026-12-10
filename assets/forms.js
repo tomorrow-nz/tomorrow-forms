@@ -473,28 +473,46 @@ const onInput = (form, event) => {
 /**
  * Wire up one rendered form; themes call this for forms added to the page after load.
  */
+const ready = new WeakSet();
+
+/** Apply a form's conditional logic the first time the form element is seen, including one a front-end framework re-created */
 export const setupForm = (form) => {
-    if (form.dataset.afReady) {
+    if (ready.has(form)) {
         return;
     }
 
-    form.dataset.afReady = 'true';
+    ready.add(form);
     applyConditions(form);
-
-    form.addEventListener('input', (event) => onInput(form, event));
-    form.addEventListener('change', (event) => onInput(form, event));
-    form.addEventListener('submit', (event) => submit(form, event));
 };
 
 export const setupForms = (root = document) => root.querySelectorAll(FORM).forEach(setupForm);
 
+const delegate = (type, handler) => {
+    document.addEventListener(type, (event) => {
+        const form = event.target?.closest?.(FORM);
+
+        if (!form) {
+            return;
+        }
+
+        setupForm(form);
+        handler(form, event);
+    });
+};
+
 const setupOnLoad = () => {
+    delegate('focusin', () => {});
+    delegate('input', onInput);
+    delegate('change', onInput);
+    delegate('submit', submit);
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => setupForms());
-        return;
+    } else {
+        setupForms();
     }
 
-    setupForms();
+    globalThis.addEventListener?.('load', () => setupForms());
 };
 
 if (typeof document !== 'undefined') {
