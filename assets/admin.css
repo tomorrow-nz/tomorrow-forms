@@ -83,3 +83,22 @@
 .af-merge-tags-item:focus-visible .af-merge-tags-type {
     color: rgb(255 255 255 / 75%);
 }
+
+.acf-field[data-key="field_form_mailchimp"] > .acf-label label::before,
+.acf-field[data-key="field_form_integrations_recaptcha"] > .acf-label label::before {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin: -3px 6px 0 0;
+    vertical-align: middle;
+    background: center / contain no-repeat;
+    content: "";
+}
+
+.acf-field[data-key="field_form_mailchimp"] > .acf-label label::before {
+    background-image: url("images/mailchimp.png");
+}
+
+.acf-field[data-key="field_form_integrations_recaptcha"] > .acf-label label::before {
+    background-image: url("images/recaptcha.png");
+}
