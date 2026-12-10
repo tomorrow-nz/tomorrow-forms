@@ -80,6 +80,10 @@ function element(found = {}, extra = {}) {
         focus() {
             document.focused = this;
         },
+        getBoundingClientRect: () => ({ top: extra.top ?? 0 }),
+        scrollIntoView() {
+            this.scrolled = true;
+        },
         closest: () => null,
         ...extra,
     };
@@ -207,6 +211,18 @@ test('Next asks the server about this page, without files, and turns the page wh
     assert.equal(form.steps[1].classList.contains('current'), true);
     assert.deepEqual(form.events.at(-1).detail, { page: 1, previous: 0 });
     assert.equal(document.focused, form.fields[3].control);
+});
+
+test('turning the page brings the top of the form back into view', async () => {
+    const form = quoteForm();
+
+    form.getBoundingClientRect = () => ({ top: -300 });
+
+    setupForm(form);
+    await settle();
+    await click(form, form.next, '.af-next-button');
+
+    assert.equal(form.scrolled, true);
 });
 
 test('a page that does not validate stays put and shows its errors', async () => {

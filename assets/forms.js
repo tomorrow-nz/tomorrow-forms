@@ -429,13 +429,18 @@ const changePage = (form, page) => {
     announce(form, 'af:page-changed', { page, previous });
 };
 
+// A shorter page can leave the visitor looking past the form, so its top is brought back before the first field is focused.
 const focusPage = (form) => {
     const { current } = paging.get(form);
+
+    if (form.getBoundingClientRect().top < 0) {
+        form.scrollIntoView({ block: 'start' });
+    }
 
     pageFields(form, current)
         .flatMap(fieldInputs)
         .find((input) => !input.disabled)
-        ?.focus();
+        ?.focus({ preventScroll: true });
 };
 
 /** Turn to the page holding a control, used when the server reports an error on a page other than the one showing */
