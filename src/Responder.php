@@ -42,6 +42,13 @@ final class Responder {
 		);
 	}
 
+	/**
+	 * The reply for one page of a form that did not validate.
+	 */
+	public static function invalidFields( array $field_errors ): Reply {
+		return self::errors( Reply::INVALID, [], array_map( Validator::plain( ... ), $field_errors ) );
+	}
+
 	public static function failure( int $status, string $message ): Reply {
 		return self::errors( $status, [ Validator::plain( $message ) ] );
 	}

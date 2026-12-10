@@ -28,6 +28,8 @@ final class SubmissionPipeline {
 		// Begun before validation because theme validators read values through af_get_field().
 		Forms::begin( $submission );
 
+		Calculated::apply( $submission );
+
 		// Before validation and upload storage, which look up accounts and write to the media library.
 		self::fire( self::VERIFY_HOOK, $submission );
 
@@ -63,6 +65,19 @@ final class SubmissionPipeline {
 		}
 
 		AfterResponse::queue( $submission );
+
+		return $submission;
+	}
+
+	/**
+	 * A submission of what has been filled in so far, with its calculated values but nothing validated or saved.
+	 */
+	public static function draft( Form $form, array $args, array $fields, array $posted ): Submission {
+		$submission = SubmissionFactory::create( $form, $args, $fields, $posted );
+
+		Forms::begin( $submission );
+
+		Calculated::apply( $submission );
 
 		return $submission;
 	}

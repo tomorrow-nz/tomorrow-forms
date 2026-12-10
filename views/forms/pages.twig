@@ -1,0 +1,12 @@
+{% autoescape 'html' %}
+<nav class="af-page-wrap" aria-label="{{ label }}" hidden>
+	{% for page in pages %}
+		<button type="button" class="af-page-button" data-index="{{ loop.index0 }}" data-key="{{ page.key }}" disabled>
+			{% if numbered %}
+				<span class="index">{{ loop.index }}</span>
+			{% endif %}
+			<span class="title">{{ page.label|raw }}</span>
+		</button>
+	{% endfor %}
+</nav>
+{% endautoescape %}

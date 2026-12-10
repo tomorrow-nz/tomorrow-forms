@@ -42,6 +42,22 @@ tomorrow_form( 'form_contact', [ 'submit_text' => 'Send' ] );
 
 Supported field types: text, textarea, number, range, email, url, password, select, checkbox, radio, button group, true/false, date picker, file and message.
 
+### Multi-page forms
+
+Add a **Page** field to a field group: every field after it, up to the next Page field, is one page. The first Page field sets the Previous and Next button text and whether the steps are numbered. Next checks the current page on the server before moving on, and without JavaScript the form shows as one page.
+
+The form fires `af:page-changed` with `detail.page` and `detail.previous`. The `af/form/previous_button_atts` and `af/form/next_button_atts` filters change the buttons' attributes.
+
+### Calculated fields
+
+Add a **Calculated** field to a field group, then set what it shows on the **Calculated** tab of the form's settings, using merge tags such as `{field:quantity}`. The content is worked out on the server as the visitor fills in the form and again when the form is submitted, so it can be used in emails and is saved with the entry.
+
+```php
+add_filter( 'af/field/calculate_value/name=total', fn ( $value ) => '$' . ( 25 * (int) af_get_field( 'quantity' ) ) );
+```
+
+Each update fires `af:calculated` with `detail.key`, `detail.name` and `detail.value`. Dispatch `af:calculate` on the form to refresh after changing a value in script.
+
 A theme can override any template by adding a file with the same name under its own `views/forms/` directory.
 
 ## Compatibility

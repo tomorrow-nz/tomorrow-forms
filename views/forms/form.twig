@@ -41,6 +41,10 @@
 			{{ after_fields|raw }}
 
 			<div class="af-submit acf-form-submit">
+				{% if pager %}
+					<button{% include 'forms/attributes.twig' with { attributes: pager.previous } only %}>{{ pager.previous_text }}</button>
+					<button{% include 'forms/attributes.twig' with { attributes: pager.next } only %}>{{ pager.next_text }}</button>
+				{% endif %}
 				<button{% include 'forms/attributes.twig' with { attributes: button } only %}>{{ submit_text|raw }}</button>
 			</div>
 		</div>

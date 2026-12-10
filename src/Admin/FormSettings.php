@@ -3,6 +3,7 @@
 namespace Tomorrow\Forms\Admin;
 
 use Tomorrow\Forms\FieldScope;
+use Tomorrow\Forms\FieldType;
 use Tomorrow\Forms\FormRepository;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -34,7 +35,7 @@ final class FormSettings {
 		add_filter( 'acf/prepare_field/key=field_form_email_recipient_field', [ self::class, 'recipientChoices' ] );
 		add_filter( 'acf/prepare_field/key=field_form_create_entries', [ self::class, 'linkEntries' ] );
 
-		MergeTagHints::init();
+		MergeTagMenu::init();
 		UnsupportedNotice::init();
 	}
 
@@ -100,11 +101,15 @@ final class FormSettings {
 
 		$field['choices'] = [];
 
-		foreach ( FormRepository::fields( $form_key, FieldScope::Stringable ) as $form_field ) {
+		foreach ( array_filter( FormRepository::fields( $form_key, FieldScope::Stringable ), self::canHoldAddress( ... ) ) as $form_field ) {
 			$field['choices'][ $form_field['key'] ] = $form_field['label'];
 		}
 
 		return $field;
+	}
+
+	private static function canHoldAddress( array $form_field ): bool {
+		return FieldType::tryFrom( (string) $form_field['type'] )?->takesInput() ?? true;
 	}
 
 	public static function linkEntries( array $field ): array {

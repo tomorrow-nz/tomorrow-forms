@@ -14,11 +14,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class CustomFields {
 
+	const NEVER_MAPPED = [ FieldType::Password->value, FieldType::Calculated->value ];
+
 	/**
 	 * Whether a field's value is saved to, and prefilled from, the edited object.
 	 */
 	public static function maps( array $settings, array $field ): bool {
-		if ( FieldType::Password->value === ( $field['type'] ?? '' ) ) {
+		if ( in_array( $field['type'] ?? '', self::NEVER_MAPPED, true ) ) {
 			return false;
 		}
 

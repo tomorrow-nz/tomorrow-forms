@@ -29,7 +29,7 @@ final class Validator {
 	public static function validate( Submission $submission, array $uploads = [] ): void {
 		acf_reset_validation_errors();
 
-		foreach ( $submission->fields as $field ) {
+		foreach ( array_filter( $submission->fields, self::takesInput( ... ) ) as $field ) {
 			self::validateField( $submission, $field, $uploads[ $field['key'] ] ?? null );
 		}
 
@@ -45,6 +45,10 @@ final class Validator {
 	 */
 	public static function plain( mixed $message ): string {
 		return trim( html_entity_decode( wp_strip_all_tags( (string) $message ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+	}
+
+	private static function takesInput( array $field ): bool {
+		return (bool) FieldType::tryFrom( (string) $field['type'] )?->takesInput();
 	}
 
 	private static function validateField( Submission $submission, array $field, ?array $upload ): void {

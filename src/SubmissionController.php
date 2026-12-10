@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class SubmissionController {
 
-	const ROUTE = '/forms/(?P<key>' . FormRepository::KEY_PATTERN . ')';
+	const ROUTE = '/forms/' . FormRequest::KEY_PATTERN;
 
 	const HONEYPOT = 'email_for_non_humans';
 
@@ -48,76 +48,36 @@ final class SubmissionController {
 	}
 
 	private static function handle( WP_REST_Request $request ): Reply {
-		// Body and query params outrank the route's in get_param(), so the key is read from the URL alone.
-		$key  = $request->get_url_params()['key'] ?? '';
-		$form = is_string( $key ) ? FormRepository::findPublic( $key ) : null;
+		$opened = FormRequest::open( $request );
 
-		if ( null === $form ) {
-			return Responder::failure( Reply::NOT_FOUND, __( 'This form no longer exists.', 'tomorrow-forms' ) );
-		}
-
-		$token = $request->get_param( '_args' );
-		$args  = is_string( $token ) ? SignedArgs::decode( $form->key, $token ) : null;
-
-		if ( null === $args ) {
-			return self::stale();
+		if ( $opened instanceof Reply ) {
+			return $opened;
 		}
 
 		if ( self::isBot( $request ) ) {
-			return Responder::success( $form, $args );
+			return Responder::success( $opened->form, $opened->args );
 		}
 
-		$restriction = Restrictions::message( $form, $args );
+		$fields = $opened->fields();
 
-		if ( null !== $restriction ) {
-			return Responder::failure( Reply::FORBIDDEN, $restriction );
-		}
-
-		$fields = FieldResolver::offered( $form, $args );
-
-		if ( null === $fields ) {
-			return self::stale();
-		}
-
-		$closure = UnsupportedFields::closure( $fields );
-
-		if ( null !== $closure ) {
-			return Responder::failure( Reply::FORBIDDEN, $closure );
+		if ( $fields instanceof Reply ) {
+			return $fields;
 		}
 
 		$submission = SubmissionPipeline::run(
-			$form,
-			$args,
+			$opened->form,
+			$opened->args,
 			FieldResolver::inputs( $fields ),
-			self::posted( $request ),
-			self::files( $request ),
+			$opened->posted(),
+			$opened->files(),
 			self::origin( $request )
 		);
 
-		return $submission->failed() ? Responder::invalid( $submission ) : Responder::success( $form, $args, $submission );
-	}
-
-	private static function stale(): Reply {
-		return Responder::failure( Reply::BAD_REQUEST, __( 'Your submission failed. Please reload the page and try again.', 'tomorrow-forms' ) );
+		return $submission->failed() ? Responder::invalid( $submission ) : Responder::success( $opened->form, $opened->args, $submission );
 	}
 
 	private static function isBot( WP_REST_Request $request ): bool {
 		return ! empty( $request->get_param( self::HONEYPOT ) );
-	}
-
-	/**
-	 * The REST server has already unslashed body params, so they are not unslashed again here.
-	 */
-	private static function posted( WP_REST_Request $request ): array {
-		$posted = $request->get_body_params()[ Validator::INPUT_PREFIX ] ?? [];
-
-		return is_array( $posted ) ? $posted : [];
-	}
-
-	private static function files( WP_REST_Request $request ): array {
-		$files = $request->get_file_params()[ Validator::INPUT_PREFIX ] ?? [];
-
-		return is_array( $files ) ? $files : [];
 	}
 
 	private static function origin( WP_REST_Request $request ): string {

@@ -17,6 +17,19 @@ const DATE_TYPE = 'date_picker';
 const NATIVE_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const NUMERIC = /^\s*[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?\s*$/i;
 const RECAPTCHA_WIRED = 'tomorrowFormsRecaptcha';
+const HIDDEN_BY_LOGIC = 'af-hidden-by-logic';
+const OFF_PAGE = 'af-off-page';
+const PAGE_STEPS = '.af-page-wrap';
+const PAGE_STEP = '.af-page-button';
+const PREVIOUS = '.af-previous-button';
+const NEXT = '.af-next-button';
+const SUBMIT = '.af-submit-button';
+const STEP_ENABLED = 'enabled';
+const STEP_CURRENT = 'current';
+const CALCULATED = `${FIELD}[data-type="calculated"]`;
+const CALCULATED_CONTENT = '.af-calculated-content';
+const CALCULATING_CLASS = 'af-calculating';
+const CALCULATE_DELAY = 150;
 
 /**
  * Field values as conditional logic compares them, the same shapes SubmissionFactory::storable() gives the server
@@ -208,15 +221,21 @@ const readConditions = (field) => {
     }
 };
 
+// A field off the current page is hidden but still submitted; one hidden by conditional logic is disabled too.
+const syncHidden = (field) => {
+    field.hidden = field.classList.contains(HIDDEN_BY_LOGIC) || field.classList.contains(OFF_PAGE);
+};
+
 const setFieldVisible = (field, visible) => {
-    if (field.hidden === !visible) {
+    if (field.classList.contains(HIDDEN_BY_LOGIC) === !visible) {
         return;
     }
 
-    field.hidden = !visible;
+    field.classList.toggle(HIDDEN_BY_LOGIC, !visible);
     field.querySelectorAll(CONTROLS).forEach((control) => {
         control.disabled = !visible;
     });
+    syncHidden(field);
 };
 
 const applyConditions = (form) => {
@@ -297,7 +316,7 @@ const showErrors = (form, errors) => {
     Object.entries(errors.fields ?? {}).forEach(([key, message]) => {
         const field = fieldByKey(form, key);
 
-        if (!field || field.hidden) {
+        if (!field || field.classList.contains(HIDDEN_BY_LOGIC)) {
             formMessages.push(message);
             return;
         }
@@ -306,24 +325,13 @@ const showErrors = (form, errors) => {
     });
 
     showFormErrors(form, formMessages);
+    showPageOf(form, firstInvalidInput(form));
 
     (firstInvalidInput(form) ?? form.querySelector(MESSAGES))?.focus();
 };
 
-/**
- * Submission over fetch and the REST route's success, redirect and error responses
- */
-
 const announce = (form, name, detail, cancelable = false) =>
     form.dispatchEvent(new CustomEvent(name, { bubbles: true, cancelable, detail }));
-
-const setBusy = (form, busy) => {
-    form.classList.toggle(SUBMITTING_CLASS, busy);
-    form.setAttribute('aria-busy', String(busy));
-    form.querySelectorAll('[type="submit"]').forEach((button) => {
-        button.disabled = busy;
-    });
-};
 
 const requestHeaders = (form) => {
     const headers = { Accept: 'application/json' };
@@ -333,6 +341,264 @@ const requestHeaders = (form) => {
     }
 
     return headers;
+};
+
+const post = async (form, path, body) => {
+    const response = await fetch(form.getAttribute('action') + path, {
+        method: 'POST',
+        body,
+        credentials: 'same-origin',
+        headers: requestHeaders(form),
+    });
+
+    return { ok: response.ok, status: response.status, body: await response.json().catch(() => null) };
+};
+
+/** What the visitor has filled in so far, without files, for the validate and calculate routes that save nothing */
+const draftData = (form) => {
+    const draft = new FormData();
+
+    [...new FormData(form).entries()]
+        .filter(([, value]) => typeof value === 'string')
+        .forEach(([name, value]) => draft.append(name, value));
+
+    return draft;
+};
+
+/**
+ * Multi-page forms: the step buttons, Previous and Next, and validating a page before leaving it
+ */
+
+const paging = new WeakMap();
+
+const pageSteps = (form) => [...form.querySelectorAll(`${PAGE_STEPS} ${PAGE_STEP}`)];
+
+const pageOf = (field) => Number(field.dataset.page);
+
+const pageFields = (form, page) =>
+    [...form.querySelectorAll(`${FIELD}[data-page]`)].filter((field) => page === undefined || pageOf(field) === page);
+
+const isLastPage = (form) => paging.get(form).current === pageSteps(form).length - 1;
+
+const showStep = (step, index, { current, reached }) => {
+    step.classList.toggle(STEP_ENABLED, index <= reached);
+    step.classList.toggle(STEP_CURRENT, index === current);
+    step.disabled = index > reached;
+
+    if (index === current) {
+        step.setAttribute('aria-current', 'step');
+    } else {
+        step.removeAttribute('aria-current');
+    }
+};
+
+const showPage = (form) => {
+    const state = paging.get(form);
+    const previous = form.querySelector(PREVIOUS);
+    const next = form.querySelector(NEXT);
+    const submitButton = form.querySelector(SUBMIT);
+
+    pageFields(form).forEach((field) => {
+        field.classList.toggle(OFF_PAGE, pageOf(field) !== state.current);
+        syncHidden(field);
+    });
+    pageSteps(form).forEach((step, index) => showStep(step, index, state));
+
+    if (previous) {
+        previous.hidden = false;
+        previous.disabled = state.current === 0;
+    }
+
+    if (next) {
+        next.hidden = isLastPage(form);
+    }
+
+    if (submitButton) {
+        submitButton.hidden = !isLastPage(form);
+    }
+};
+
+const changePage = (form, page) => {
+    const state = paging.get(form);
+    const previous = state.current;
+
+    state.current = page;
+    state.reached = Math.max(state.reached, page);
+
+    showPage(form);
+    announce(form, 'af:page-changed', { page, previous });
+};
+
+const focusPage = (form) => {
+    const { current } = paging.get(form);
+
+    pageFields(form, current)
+        .flatMap(fieldInputs)
+        .find((input) => !input.disabled)
+        ?.focus();
+};
+
+/** Turn to the page holding a control, used when the server reports an error on a page other than the one showing */
+const showPageOf = (form, control) => {
+    const field = control?.closest?.(`${FIELD}[data-page]`);
+
+    if (field && paging.has(form) && pageOf(field) !== paging.get(form).current) {
+        changePage(form, pageOf(field));
+    }
+};
+
+// Files are not sent for a page check, so a required file field is held to the browser's own check.
+const missingFiles = (form, page) =>
+    pageFields(form, page).filter((field) =>
+        fieldInputs(field).some((input) => input.type === 'file' && !input.disabled && !input.checkValidity())
+    );
+
+const pageIsValid = async (form) => {
+    const { current } = paging.get(form);
+    const body = draftData(form);
+    const unfilled = missingFiles(form, current);
+
+    body.append('_page', String(current));
+    pageFields(form, current).forEach(clearFieldError);
+    form.querySelector(MESSAGES)?.replaceChildren();
+
+    const response = await post(form, '/validate', body);
+    const errors = response.ok ? { fields: {} } : errorsFrom(form, response.body);
+
+    unfilled.forEach((field) => {
+        errors.fields[field.dataset.key] ??= fieldInputs(field)[0].validationMessage;
+    });
+
+    if (response.ok && !unfilled.length) {
+        return true;
+    }
+
+    showErrors(form, errors);
+
+    return false;
+};
+
+const leavePage = async (form, page) => {
+    if (form.classList.contains(SUBMITTING_CLASS)) {
+        return;
+    }
+
+    setBusy(form, true);
+
+    try {
+        if (await pageIsValid(form)) {
+            changePage(form, page);
+            focusPage(form);
+        }
+    } catch {
+        showErrors(form, errorsFrom(form, null));
+    } finally {
+        setBusy(form, false);
+    }
+};
+
+const onPageClick = (form, event) => {
+    const state = paging.get(form);
+    const step = event.target.closest?.(PAGE_STEP);
+
+    if (!state) {
+        return;
+    }
+
+    if (event.target.closest?.(NEXT)) {
+        leavePage(form, state.current + 1);
+        return;
+    }
+
+    if (event.target.closest?.(PREVIOUS) && state.current > 0) {
+        changePage(form, state.current - 1);
+        focusPage(form);
+        return;
+    }
+
+    if (step && Number(step.dataset.index) !== state.current && Number(step.dataset.index) <= state.reached) {
+        leavePage(form, Number(step.dataset.index));
+    }
+};
+
+const setupPages = (form) => {
+    const steps = form.querySelector(PAGE_STEPS);
+
+    if (!steps) {
+        return;
+    }
+
+    paging.set(form, { current: 0, reached: 0 });
+    steps.hidden = false;
+    showPage(form);
+};
+
+/**
+ * Calculated fields: their content is worked out on the server from what has been filled in so far
+ */
+
+const calculations = new WeakMap();
+
+const showCalculated = (form, field, value) => {
+    const content = field.querySelector(CALCULATED_CONTENT);
+
+    if (content) {
+        content.innerHTML = value;
+    }
+
+    announce(form, 'af:calculated', { field, key: field.dataset.key, name: field.dataset.name, value });
+};
+
+/** Fetch every calculated field's content again; themes call this after changing a value in script */
+export const refreshCalculated = async (form) => {
+    const fields = [...form.querySelectorAll(CALCULATED)];
+
+    if (!fields.length) {
+        return;
+    }
+
+    const request = (calculations.get(form) ?? 0) + 1;
+
+    calculations.set(form, request);
+    fields.forEach((field) => field.classList.add(CALCULATING_CLASS));
+
+    const response = await post(form, '/calculate', draftData(form)).catch(() => null);
+
+    if (calculations.get(form) !== request) {
+        return;
+    }
+
+    fields.forEach((field) => field.classList.remove(CALCULATING_CLASS));
+
+    if (response?.ok && response.body?.values) {
+        fields.forEach((field) => showCalculated(form, field, response.body.values[field.dataset.key] ?? ''));
+    }
+};
+
+const calculateTimers = new WeakMap();
+
+const calculateSoon = (form) => {
+    if (!form.querySelector(CALCULATED)) {
+        return;
+    }
+
+    clearTimeout(calculateTimers.get(form));
+    calculateTimers.set(
+        form,
+        setTimeout(() => refreshCalculated(form), CALCULATE_DELAY)
+    );
+};
+
+/**
+ * Submission over fetch and the REST route's success, redirect and error responses
+ */
+
+const setBusy = (form, busy) => {
+    form.classList.toggle(SUBMITTING_CLASS, busy);
+    form.setAttribute('aria-busy', String(busy));
+    form.querySelectorAll('[type="submit"]').forEach((button) => {
+        button.disabled = busy;
+    });
 };
 
 const showSuccess = (form, html) => {
@@ -384,17 +650,6 @@ const fail = (form, status, response) => {
     announce(form, 'af:error', { errors, response, status });
 };
 
-const send = async (form, body) => {
-    const response = await fetch(form.getAttribute('action'), {
-        method: 'POST',
-        body,
-        credentials: 'same-origin',
-        headers: requestHeaders(form),
-    });
-
-    return { ok: response.ok, status: response.status, body: await response.json().catch(() => null) };
-};
-
 /**
  * reCAPTCHA module, imported on demand for a protected form that reached the page after its script was enqueued
  */
@@ -439,6 +694,12 @@ const submit = async (form, event) => {
         return;
     }
 
+    // Enter in a field submits the form, which on an earlier page means Next.
+    if (paging.has(form) && !isLastPage(form)) {
+        leavePage(form, paging.get(form).current + 1);
+        return;
+    }
+
     const formData = new FormData(form);
 
     if (!announce(form, 'af:submit', { formData }, true)) {
@@ -454,7 +715,7 @@ const submit = async (form, event) => {
             return;
         }
 
-        const response = await send(form, formData);
+        const response = await post(form, '', formData);
 
         setBusy(form, false);
 
@@ -471,7 +732,7 @@ const submit = async (form, event) => {
 };
 
 /**
- * Per-form wiring: conditional logic, range readouts, error clearing and submit
+ * Per-form wiring: conditional logic, range readouts, error clearing, pages, calculated fields and submit
  */
 
 const updateRangeOutput = (input) => {
@@ -510,6 +771,8 @@ export const setupForm = (form) => {
 
     ready.add(form);
     applyConditions(form);
+    setupPages(form);
+    refreshCalculated(form);
     loadRecaptcha(form).catch(() => {});
 };
 
@@ -532,6 +795,9 @@ const setupOnLoad = () => {
     delegate('focusin', () => {});
     delegate('input', onInput);
     delegate('change', onInput);
+    delegate('change', calculateSoon);
+    delegate('af:calculate', calculateSoon);
+    delegate('click', onPageClick);
     delegate('submit', submit);
 
     if (document.readyState === 'loading') {

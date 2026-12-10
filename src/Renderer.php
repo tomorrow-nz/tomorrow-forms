@@ -144,7 +144,9 @@ final class Renderer {
 		$nonce       = is_user_logged_in() ? wp_create_nonce( self::REST_NONCE ) : '';
 		$restriction = Restrictions::message( $form, $args );
 		$groups      = null === $restriction ? FieldResolver::groups( $form, $args ) : [];
-		$closure     = UnsupportedFields::closure( array_merge( ...array_column( $groups, 'fields' ) ) );
+		$fields      = array_merge( ...array_column( $groups, 'fields' ) );
+		$closure     = UnsupportedFields::closure( $fields );
+		$pages       = Pages::of( $fields );
 
 		$context = [
 			'form'         => $legacy,
@@ -162,7 +164,8 @@ final class Renderer {
 			$context += [
 				'nonce'    => $nonce,
 				'honeypot' => $args['honeypot'] ? self::honeypot( $form_id ) : [],
-				'fields'   => self::capture( fn() => self::fieldGroups( $groups, $form, $args, $id_suffix ) ),
+				'fields'   => self::capture( fn() => self::fieldGroups( $groups, $form, $args, $id_suffix, $pages ) ),
+				'pager'    => Pages::buttons( $pages ),
 			];
 		}
 
@@ -246,23 +249,30 @@ final class Renderer {
 	/**
 	 * Prints the groups FieldResolver resolved, the same fields a submission of this form will be held to.
 	 */
-	private static function fieldGroups( array $groups, Form $form, array $args, string $id_suffix ): void {
+	private static function fieldGroups( array $groups, Form $form, array $args, string $id_suffix, array $pages ): void {
 		$legacy = $form->toArray();
+		$paged  = Pages::indexes( $pages );
 
 		foreach ( $groups as $resolved ) {
 			do_action( 'af/field_group/before_field_group', $resolved['group'], $legacy, $args );
 
 			foreach ( $resolved['fields'] as $field ) {
-				self::field( $field, $form, $args, $id_suffix );
+				self::field( $field, $form, $args, $id_suffix, $pages, $paged[ $field['key'] ] ?? null );
 			}
 
 			do_action( 'af/field_group/after_field_group', $resolved['group'], $legacy, $args );
 		}
 	}
 
-	private static function field( array $field, Form $form, array $args, string $id_suffix ): void {
+	private static function field( array $field, Form $form, array $args, string $id_suffix, array $pages, ?int $page ): void {
 		if ( ! FieldType::supports( (string) $field['type'] ) ) {
 			self::explainSkipped( $field );
+
+			return;
+		}
+
+		if ( FieldType::Page->value === $field['type'] ) {
+			self::steps( $field, $pages );
 
 			return;
 		}
@@ -270,7 +280,7 @@ final class Renderer {
 		$legacy  = $form->toArray();
 		$context = FieldView::context( $field, self::instructionPlacement( $field, $legacy, $args ), $id_suffix );
 
-		$context['wrapper'] = self::wrapperAttributes( $field, $form, $args );
+		$context['wrapper'] = self::wrapperAttributes( $field, $form, $args, $page );
 		$context['form']    = $legacy;
 		$context['args']    = $args;
 
@@ -285,10 +295,22 @@ final class Renderer {
 		return (string) Hooks::fieldFilter( 'af/field/instruction_placement', $field, $args['instruction_placement'], $field, $legacy, $args );
 	}
 
-	private static function wrapperAttributes( array $field, Form $form, array $args ): array {
-		$attributes = Hooks::filter( 'af/form/field_attributes', $form, FieldView::wrapper( $field ), $field, $form->toArray(), $args );
+	private static function wrapperAttributes( array $field, Form $form, array $args, ?int $page ): array {
+		$attributes = FieldView::wrapper( $field ) + ( null === $page ? [] : [ 'data-page' => (string) $page ] );
+		$attributes = Hooks::filter( 'af/form/field_attributes', $form, $attributes, $field, $form->toArray(), $args );
 
 		return Attributes::clean( (array) $attributes );
+	}
+
+	/**
+	 * The step buttons go where the first page starts; the other Page fields print nothing.
+	 */
+	private static function steps( array $field, array $pages ): void {
+		if ( $field['key'] !== ( $pages[0]['field']['key'] ?? null ) ) {
+			return;
+		}
+
+		echo self::compile( 'forms/pages.twig', Pages::steps( $pages ) );
 	}
 
 	private static function explainSkipped( array $field ): void {

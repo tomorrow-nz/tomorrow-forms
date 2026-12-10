@@ -26,12 +26,23 @@ enum FieldType: string {
 	case DatePicker  = 'date_picker';
 	case File        = 'file';
 	case Message     = 'message';
+	case Page        = 'page';
+	case Calculated  = 'calculated';
+
+	const WITHOUT_CONTROL = [ self::Message, self::Page, self::Calculated ];
 
 	public static function supports( string $type ): bool {
 		return null !== self::tryFrom( $type );
 	}
 
 	public function takesInput(): bool {
-		return self::Message !== $this;
+		return ! in_array( $this, self::WITHOUT_CONTROL, true );
+	}
+
+	/**
+	 * Whether the field is part of a submission: a visitor's input, or a value worked out from it.
+	 */
+	public function isSubmitted(): bool {
+		return $this->takesInput() || self::Calculated === $this;
 	}
 }

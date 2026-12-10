@@ -62,6 +62,7 @@ final class SubmissionFactory {
 			FieldType::Checkbox   => self::choices( $posted ),
 			FieldType::Select     => empty( $field['multiple'] ) ? self::text( $posted ) : self::choices( $posted ),
 			FieldType::DatePicker => Conditions::storedDate( self::text( $posted ) ),
+			FieldType::Calculated => '',
 			default               => self::text( $posted ),
 		};
 	}

@@ -23,10 +23,11 @@ final class FieldPresenter {
 		$value ??= $field['value'] ?? '';
 
 		$output = match ( $field['type'] ?? '' ) {
-			FieldType::TrueFalse->value => self::toggle( $field, $value ),
-			FieldType::File->value      => self::file( $value ),
-			FieldType::Textarea->value  => self::multiline( $field, $value ),
-			default                     => esc_html( self::text( $value ) ),
+			FieldType::TrueFalse->value  => self::toggle( $field, $value ),
+			FieldType::File->value       => self::file( $value ),
+			FieldType::Textarea->value   => self::multiline( $field, $value ),
+			FieldType::Calculated->value => wp_kses_post( self::text( $value ) ),
+			default                      => esc_html( self::text( $value ) ),
 		};
 
 		return (string) Hooks::fieldFilter( self::HOOK, $field, $output, $field, $value );

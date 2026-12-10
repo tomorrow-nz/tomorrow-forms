@@ -433,12 +433,12 @@ class RendererTest extends TestCase {
 				'prepend' => '$',
 				'append'  => 'NZD',
 			] ),
-			FieldType::cases()
+			$types = array_filter( FieldType::cases(), fn( FieldType $type ) => FieldType::Page !== $type )
 		);
 
 		$html = Renderer::render( self::FORM_KEY );
 
-		foreach ( FieldType::cases() as $type ) {
+		foreach ( $types as $type ) {
 			$this->assertFileExists( Forms::path( "views/forms/fields/{$type->value}.twig" ) );
 			$this->assertCount( 1, $this->query( $html, "//div[@data-key='field_{$type->value}']" ), $type->value );
 		}
@@ -450,6 +450,48 @@ class RendererTest extends TestCase {
 		$this->assertCount( 1, $this->query( $html, '//input[@type="checkbox"][@id="acf-field_true_false"][@value="1"]' ) );
 		$this->assertCount( 1, $this->query( $html, '//input[@type="radio"][@name="acf[field_button_group]"]' ) );
 		$this->assertCount( 0, $this->query( $html, '//div[@data-key="field_message"]//label' ) );
+	}
+
+	public function test_page_fields_split_the_form_into_steps(): void {
+		$this->fields = [
+			$this->field( [ 'key' => 'field_intro', 'name' => 'intro' ] ),
+			$this->field( [ 'key' => 'field_page_a', 'name' => '', 'type' => 'page', 'label' => 'You & <em>yours</em>', 'show_numbering' => 1, 'next_text' => 'On <b>wards</b>' ] ),
+			$this->field(),
+			$this->field( [ 'key' => 'field_page_empty', 'name' => '', 'type' => 'page', 'label' => 'Nothing' ] ),
+			$this->field( [ 'key' => 'field_page_b', 'name' => '', 'type' => 'page', 'label' => 'Contact' ] ),
+			$this->field( [ 'key' => 'field_email', 'name' => 'email', 'type' => 'email' ] ),
+		];
+
+		$html  = Renderer::render( self::FORM_KEY );
+		$steps = $this->query( $html, '//nav[@class="af-page-wrap"][@hidden]/button[@type="button"][@class="af-page-button"][@disabled]' );
+
+		$this->assertCount( 2, $steps );
+		$this->assertSame( [ '0', 'field_page_a' ], [ $steps->item( 0 )->getAttribute( 'data-index' ), $steps->item( 0 )->getAttribute( 'data-key' ) ] );
+		$this->assertSame( '2', $this->query( $html, '//button[@data-key="field_page_b"]/span[@class="index"]' )->item( 0 )->textContent );
+		$this->assertCount( 1, $this->query( $html, '//button[@data-key="field_page_a"]/span[@class="title"]/em' ) );
+
+		$this->assertFalse( $this->query( $html, '//div[@data-key="field_intro"]' )->item( 0 )->hasAttribute( 'data-page' ) );
+		$this->assertSame( '0', $this->query( $html, '//div[@data-key="field_name"]' )->item( 0 )->getAttribute( 'data-page' ) );
+		$this->assertSame( '1', $this->query( $html, '//div[@data-key="field_email"]' )->item( 0 )->getAttribute( 'data-page' ) );
+		$this->assertCount( 0, $this->query( $html, '//div[contains(@class,"af-field-type-page")]' ) );
+
+		$buttons = $this->query( $html, '//div[contains(@class,"af-submit")]/button' );
+
+		$this->assertSame( [ 'af-previous-button', 'af-next-button', 'acf-button af-submit-button' ], array_map( fn( $button ) => $button->getAttribute( 'class' ), iterator_to_array( $buttons ) ) );
+		$this->assertTrue( $buttons->item( 0 )->hasAttribute( 'hidden' ) && $buttons->item( 1 )->hasAttribute( 'hidden' ) );
+		$this->assertFalse( $buttons->item( 2 )->hasAttribute( 'hidden' ) );
+		$this->assertSame( 'On <b>wards</b>', $buttons->item( 1 )->textContent );
+	}
+
+	public function test_a_form_without_pages_has_no_step_buttons(): void {
+		$this->fields = [ $this->field(), $this->field( [ 'key' => 'field_total', 'name' => 'total', 'type' => 'calculated' ] ) ];
+
+		$html = Renderer::render( self::FORM_KEY );
+
+		$this->assertCount( 1, $this->query( $html, '//div[contains(@class,"af-submit")]/button' ) );
+		$this->assertCount( 0, $this->query( $html, '//nav' ) );
+		$this->assertCount( 1, $this->query( $html, '//div[@data-type="calculated"]//div[@class="af-calculated-content"][@aria-live="polite"]' ) );
+		$this->assertCount( 0, $this->query( $html, '//div[@data-type="calculated"]//label' ) );
 	}
 
 	public function test_script_module_is_enqueued_unless_the_theme_opts_out(): void {

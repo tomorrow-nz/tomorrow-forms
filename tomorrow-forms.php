@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Tomorrow Forms
  * Description: Front-end forms built from Advanced Custom Fields field groups, with entries, notifications and integrations.
- * Version: 0.2.1
+ * Version: 0.3.0
  * Author: Tomorrow Studio
  * Author URI: https://tomorrowstudio.co.nz
  * Requires PHP: 8.4

@@ -3,17 +3,19 @@
 namespace Tomorrow\Forms\Admin;
 
 use Tomorrow\Forms\FieldScope;
+use Tomorrow\Forms\FieldType;
 use Tomorrow\Forms\Form;
 use Tomorrow\Forms\FormRepository;
+use Tomorrow\Forms\Forms;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 /**
- * Lists the merge tags a form offers in the instructions of the settings that resolve them.
+ * The "Insert field" menu on the form settings that resolve merge tags, listing the tags the form offers.
  */
-final class MergeTagHints {
+final class MergeTagMenu {
 
 	const FIELDS = [
 		'field_form_success_message'        => FieldScope::All,
@@ -23,75 +25,129 @@ final class MergeTagHints {
 		'field_form_email_subject'          => FieldScope::Stringable,
 	];
 
-	const ALL_FIELDS_TAG = '{all_fields}';
+	const SCOPE_SETTING = 'merge_tags';
 
-	private static array $hints = [];
+	const BEFORE_INPUT = 5;
+
+	const HANDLE = 'tomorrow-forms-admin';
+
+	const NO_VALUE_TYPES = [ FieldType::Page->value, FieldType::Message->value ];
+
+	const PARENT_TYPES = [ 'group', 'clone' ];
+
+	private static array $options = [];
 
 	public static function init(): void {
-		foreach ( array_keys( self::FIELDS ) as $field_key ) {
-			add_filter( "acf/prepare_field/key={$field_key}", [ self::class, 'addHint' ] );
-		}
-	}
-
-	public static function addHint( array $field ): array {
-		$form_key = FormSettings::currentKey();
-		$scope    = self::FIELDS[ $field['key'] ] ?? null;
-
-		if ( '' === $form_key || ! $scope ) {
-			return $field;
-		}
-
-		$field['instructions'] = trim( ( $field['instructions'] ?? '' ) . ' ' . self::hint( $form_key, $scope ) );
-
-		return $field;
+		add_action( 'acf/render_field', [ self::class, 'render' ], self::BEFORE_INPUT );
+		add_action( 'acf/input/admin_enqueue_scripts', [ self::class, 'enqueue' ] );
 	}
 
 	/**
-	 * The tags for a set of form fields, custom tags first, as the strings an editor types.
+	 * Print the menu ahead of a setting's input; a field can also ask for one with a `merge_tags` scope of its own.
 	 */
-	public static function tags( array $custom_tags, array $fields, FieldScope $scope ): array {
-		$tags = [];
+	public static function render( array $field ): void {
+		$scope    = self::FIELDS[ $field['key'] ?? '' ] ?? $field[ self::SCOPE_SETTING ] ?? null;
+		$form_key = $scope instanceof FieldScope ? FormSettings::currentKey() : '';
+		$options  = '' === $form_key ? [] : self::formOptions( $form_key, $scope );
 
-		foreach ( $custom_tags as $tag ) {
-			$tags[] = '{' . ( $tag['value'] ?? '' ) . '}';
+		if ( ! $options ) {
+			return;
 		}
 
+		printf(
+			'<div class="af-merge-tags"><button type="button" class="button button-small af-merge-tags-toggle" aria-haspopup="true" aria-expanded="false">%s</button><div class="af-merge-tags-menu" role="menu" hidden>%s</div></div>',
+			esc_html__( 'Insert field', 'tomorrow-forms' ),
+			implode( '', array_map( self::item( ... ), $options ) )
+		);
+	}
+
+	public static function enqueue(): void {
+		if ( '' === FormSettings::currentKey() ) {
+			return;
+		}
+
+		wp_enqueue_style( self::HANDLE, Forms::url( 'assets/admin.css' ), [], (string) filemtime( Forms::path( 'assets/admin.css' ) ) );
+		wp_enqueue_script_module( self::HANDLE, Forms::url( 'assets/admin.js' ), [], (string) filemtime( Forms::path( 'assets/admin.js' ) ) );
+	}
+
+	/**
+	 * The menu's options for a set of form fields: custom tags first, then {all_fields} where a table fits, then each field.
+	 */
+	public static function options( array $custom_tags, array $fields, FieldScope $scope ): array {
+		$options = array_map(
+			fn ( array $tag ): array => self::option( '{' . ( $tag['value'] ?? '' ) . '}', (string) ( $tag['label'] ?? $tag['value'] ?? '' ) ),
+			$custom_tags
+		);
+
 		if ( FieldScope::All === $scope ) {
-			$tags[] = self::ALL_FIELDS_TAG;
+			$options[] = self::option( '{all_fields}', __( 'All fields', 'tomorrow-forms' ) );
 		}
 
 		foreach ( $fields as $field ) {
-			$tags[] = "{field:{$field['name']}}";
+			array_push( $options, ...self::fieldOptions( $field ) );
 		}
 
-		return array_values( array_unique( $tags ) );
+		return $options;
 	}
 
-	private static function hint( string $form_key, FieldScope $scope ): string {
-		return self::$hints[ $form_key ][ $scope->name ] ??= self::buildHint( $form_key, $scope );
+	private static function formOptions( string $form_key, FieldScope $scope ): array {
+		return self::$options[ $form_key ][ $scope->name ] ??= self::buildOptions( $form_key, $scope );
 	}
 
-	private static function buildHint( string $form_key, FieldScope $scope ): string {
+	private static function buildOptions( string $form_key, FieldScope $scope ): array {
 		$form = FormRepository::find( $form_key );
 
-		if ( ! $form ) {
-			return '';
+		return $form ? self::options( self::customTags( $form ), FormRepository::fields( $form, $scope ), $scope ) : [];
+	}
+
+	/**
+	 * A group's sub-fields follow it as {field:group[sub]}.
+	 */
+	private static function fieldOptions( array $field, array $ancestors = [] ): array {
+		$type = (string) ( $field['type'] ?? '' );
+		$name = (string) ( $field['name'] ?? '' );
+
+		if ( '' === $name || in_array( $type, self::NO_VALUE_TYPES, true ) ) {
+			return [];
 		}
 
-		$tags = self::tags( self::customTags( $form ), FormRepository::fields( $form, $scope ), $scope );
+		$path    = [ ...$ancestors, $name ];
+		$tag     = 1 === count( $path ) ? "{field:{$name}}" : sprintf( '{field:%s[%s]}', $path[0], implode( '][', array_slice( $path, 1 ) ) );
+		$options = [ self::option( $tag, (string) ( $field['label'] ?? $name ), $type, count( $ancestors ) ) ];
 
-		if ( ! $tags ) {
-			return '';
+		if ( ! in_array( $type, self::PARENT_TYPES, true ) ) {
+			return $options;
 		}
 
-		$codes = array_map( fn( string $tag ): string => '<code>' . esc_html( $tag ) . '</code>', $tags );
+		foreach ( (array) ( $field['sub_fields'] ?? [] ) as $sub_field ) {
+			array_push( $options, ...self::fieldOptions( $sub_field, $path ) );
+		}
 
-		return esc_html__( 'Merge tags:', 'tomorrow-forms' ) . ' ' . implode( ' ', $codes );
+		return $options;
+	}
+
+	private static function option( string $tag, string $label, string $type = '', int $depth = 0 ): array {
+		return [
+			'tag'   => $tag,
+			'label' => $label,
+			'type'  => $type,
+			'depth' => $depth,
+		];
+	}
+
+	private static function item( array $option ): string {
+		return sprintf(
+			'<button type="button" role="menuitem" class="af-merge-tags-item" data-tag="%s" data-depth="%d"><span>%s</span><span class="af-merge-tags-type">%s</span></button>',
+			esc_attr( $option['tag'] ),
+			$option['depth'],
+			esc_html( wp_strip_all_tags( $option['label'] ) ),
+			esc_html( str_replace( '_', ' ', $option['type'] ) )
+		);
 	}
 
 	private static function customTags( Form $form ): array {
 		$tags = apply_filters( 'af/merge_tags/custom', [], $form->toArray() );
 
-		return is_array( $tags ) ? $tags : [];
+		return is_array( $tags ) ? array_filter( $tags, 'is_array' ) : [];
 	}
 }
