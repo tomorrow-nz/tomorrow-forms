@@ -1,0 +1,15 @@
+{% autoescape 'html' %}
+<select{% include 'forms/attributes.twig' with { attributes: input } only %}>
+	{% for choice in choices %}
+		{% if choice.choices is defined %}
+			<optgroup label="{{ choice.label }}">
+				{% for option in choice.choices %}
+					<option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>
+				{% endfor %}
+			</optgroup>
+		{% else %}
+			<option value="{{ choice.value }}"{% if choice.selected %} selected{% endif %}>{{ choice.label }}</option>
+		{% endif %}
+	{% endfor %}
+</select>
+{% endautoescape %}

@@ -1,0 +1,3 @@
+{% autoescape 'html' %}
+<textarea{% include 'forms/attributes.twig' with { attributes: input } only %}>{{ value }}</textarea>
+{% endautoescape %}

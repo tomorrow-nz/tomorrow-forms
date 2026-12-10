@@ -1,0 +1,220 @@
+{
+    "values": [
+        { "name": "text", "field": { "type": "text" }, "controls": [ { "type": "text", "value": "Hello" } ], "posted": "Hello", "value": "Hello" },
+        { "name": "true_false checked", "field": { "type": "true_false" }, "controls": [ { "type": "checkbox", "value": "1", "checked": true } ], "posted": "1", "value": 1 },
+        { "name": "true_false unchecked", "field": { "type": "true_false" }, "controls": [ { "type": "checkbox", "value": "1", "checked": false } ], "posted": "0", "value": 0 },
+        { "name": "checkbox some", "field": { "type": "checkbox" }, "controls": [ { "type": "checkbox", "value": "a", "checked": true }, { "type": "checkbox", "value": "b", "checked": false }, { "type": "checkbox", "value": "c", "checked": true } ], "posted": [ "a", "c" ], "value": [ "a", "c" ] },
+        { "name": "checkbox none", "field": { "type": "checkbox" }, "controls": [ { "type": "checkbox", "value": "a", "checked": false } ], "posted": null, "value": "" },
+        { "name": "radio chosen", "field": { "type": "radio" }, "controls": [ { "type": "radio", "value": "a", "checked": false }, { "type": "radio", "value": "b", "checked": true } ], "posted": "b", "value": "b" },
+        { "name": "radio none", "field": { "type": "radio" }, "controls": [ { "type": "radio", "value": "a", "checked": false } ], "posted": null, "value": "" },
+        { "name": "select", "field": { "type": "select" }, "controls": [ { "type": "select-one", "value": "b" } ], "posted": "b", "value": "b" },
+        { "name": "multi select", "field": { "type": "select", "multiple": 1 }, "controls": [ { "type": "select-multiple", "multiple": true, "options": [], "selectedOptions": [ { "value": "a" }, { "value": "b" } ] } ], "posted": [ "a", "b" ], "value": [ "a", "b" ] },
+        { "name": "multi select none", "field": { "type": "select", "multiple": 1 }, "controls": [ { "type": "select-multiple", "multiple": true, "options": [], "selectedOptions": [] } ], "posted": null, "value": "" },
+        { "name": "date", "field": { "type": "date_picker" }, "controls": [ { "type": "date", "value": "2026-12-11" } ], "posted": "2026-12-11", "value": "20261211" },
+        { "name": "date blank", "field": { "type": "date_picker" }, "controls": [ { "type": "date", "value": "" } ], "posted": "", "value": "" },
+        { "name": "no controls", "field": { "type": "text" }, "controls": [], "posted": null, "value": "" }
+    ],
+    "visibility": [
+        {
+            "name": "no logic is visible",
+            "fields": [ { "key": "field_a", "type": "text" }, { "key": "field_b", "type": "text", "conditional_logic": 0 } ],
+            "values": {},
+            "visible": [ "field_a", "field_b" ]
+        },
+        {
+            "name": "equals folds case",
+            "fields": [ { "key": "field_a", "type": "text" }, { "key": "field_b", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "==", "value": "Yes" } ] ] } ],
+            "values": { "field_a": "yes" },
+            "visible": [ "field_a", "field_b" ]
+        },
+        {
+            "name": "equals folds multibyte case",
+            "fields": [ { "key": "field_a", "type": "text" }, { "key": "field_b", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "==", "value": "ÉCOLE ÅRHUS" } ] ] } ],
+            "values": { "field_a": "école århus" },
+            "visible": [ "field_a", "field_b" ]
+        },
+        {
+            "name": "contains folds multibyte case",
+            "fields": [ { "key": "field_a", "type": "text" }, { "key": "field_b", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "==contains", "value": "ÖL" } ] ] } ],
+            "values": { "field_a": "Kölsch öl" },
+            "visible": [ "field_a", "field_b" ]
+        },
+        {
+            "name": "pattern folds multibyte case",
+            "fields": [ { "key": "field_a", "type": "text" }, { "key": "field_b", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "==pattern", "value": "^é" } ] ] } ],
+            "values": { "field_a": "École" },
+            "visible": [ "field_a", "field_b" ]
+        },
+        {
+            "name": "broken pattern never matches",
+            "fields": [ { "key": "field_a", "type": "text" }, { "key": "field_b", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "==pattern", "value": "(" } ] ] } ],
+            "values": { "field_a": "anything" },
+            "visible": [ "field_a" ]
+        },
+        {
+            "name": "not equal",
+            "fields": [ { "key": "field_a", "type": "radio" }, { "key": "field_b", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "!=", "value": "no" } ] ] } ],
+            "values": { "field_a": "no" },
+            "visible": [ "field_a" ]
+        },
+        {
+            "name": "checkbox contains a choice",
+            "fields": [ { "key": "field_a", "type": "checkbox" }, { "key": "field_b", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "==", "value": "b" } ] ] } ],
+            "values": { "field_a": [ "a", "b" ] },
+            "visible": [ "field_a", "field_b" ]
+        },
+        {
+            "name": "greater than compares a multi-value by count",
+            "fields": [ { "key": "field_a", "type": "checkbox" }, { "key": "field_b", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": ">", "value": "1" } ] ] } ],
+            "values": { "field_a": [ "a", "b" ] },
+            "visible": [ "field_a", "field_b" ]
+        },
+        {
+            "name": "hex is not a number on either side",
+            "fields": [ { "key": "field_a", "type": "text" }, { "key": "field_b", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": ">", "value": "1" } ] ] } ],
+            "values": { "field_a": "0x1A" },
+            "visible": [ "field_a" ]
+        },
+        {
+            "name": "less than with decimals",
+            "fields": [ { "key": "field_a", "type": "number" }, { "key": "field_b", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "<", "value": "10" } ] ] } ],
+            "values": { "field_a": "9.5" },
+            "visible": [ "field_a", "field_b" ]
+        },
+        {
+            "name": "rules in a group must all pass, any group may pass",
+            "fields": [
+                { "key": "field_a", "type": "text" },
+                { "key": "field_b", "type": "text" },
+                { "key": "field_c", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "==", "value": "x" }, { "field": "field_b", "operator": "==", "value": "y" } ] ] },
+                { "key": "field_d", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "==", "value": "nope" } ], [ { "field": "field_b", "operator": "==", "value": "nope" } ], [ { "field": "field_a", "operator": "==", "value": "x" } ] ] }
+            ],
+            "values": { "field_a": "x", "field_b": "z" },
+            "visible": [ "field_a", "field_b", "field_d" ]
+        },
+        {
+            "name": "unchecked true_false equals 0 and counts as empty",
+            "fields": [
+                { "key": "field_a", "type": "true_false" },
+                { "key": "field_b", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "==empty" } ] ] },
+                { "key": "field_c", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "!=empty" } ] ] },
+                { "key": "field_d", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "==", "value": "0" } ] ] },
+                { "key": "field_e", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "!=", "value": "1" } ] ] }
+            ],
+            "values": { "field_a": 0 },
+            "visible": [ "field_a", "field_b", "field_d", "field_e" ]
+        },
+        {
+            "name": "checked true_false has a value",
+            "fields": [
+                { "key": "field_a", "type": "true_false" },
+                { "key": "field_b", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "==", "value": "1" } ] ] },
+                { "key": "field_c", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "==empty" } ] ] }
+            ],
+            "values": { "field_a": 1 },
+            "visible": [ "field_a", "field_b" ]
+        },
+        {
+            "name": "a text zero is not empty",
+            "fields": [ { "key": "field_a", "type": "number" }, { "key": "field_b", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "!=empty" } ] ] } ],
+            "values": { "field_a": "0" },
+            "visible": [ "field_a", "field_b" ]
+        },
+        {
+            "name": "a hidden controller counts as empty even when it carries a value",
+            "fields": [
+                { "key": "field_gate", "type": "true_false" },
+                { "key": "field_selector", "type": "select", "conditional_logic": [ [ { "field": "field_gate", "operator": "==", "value": "1" } ] ] },
+                { "key": "field_explain", "type": "text", "conditional_logic": [ [ { "field": "field_selector", "operator": "==empty" } ] ] },
+                { "key": "field_detail", "type": "text", "conditional_logic": [ [ { "field": "field_selector", "operator": "==", "value": "other" } ] ] }
+            ],
+            "values": { "field_gate": 0, "field_selector": "other", "field_explain": "because", "field_detail": "sneaky" },
+            "visible": [ "field_gate", "field_explain" ]
+        },
+        {
+            "name": "a hidden true_false controller is empty, not 0",
+            "fields": [
+                { "key": "field_gate", "type": "text" },
+                { "key": "field_toggle", "type": "true_false", "conditional_logic": [ [ { "field": "field_gate", "operator": "!=empty" } ] ] },
+                { "key": "field_c", "type": "text", "conditional_logic": [ [ { "field": "field_toggle", "operator": "==", "value": "0" } ] ] },
+                { "key": "field_d", "type": "text", "conditional_logic": [ [ { "field": "field_toggle", "operator": "==", "value": "" } ] ] }
+            ],
+            "values": { "field_gate": "", "field_toggle": 0 },
+            "visible": [ "field_gate", "field_d" ]
+        },
+        {
+            "name": "chains resolve in dependency order whatever the field order",
+            "fields": [
+                { "key": "field_c", "type": "text", "conditional_logic": [ [ { "field": "field_b", "operator": "!=empty" } ] ] },
+                { "key": "field_b", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "!=empty" } ] ] },
+                { "key": "field_a", "type": "text", "conditional_logic": [ [ { "field": "field_root", "operator": "==", "value": "go" } ] ] },
+                { "key": "field_root", "type": "text" }
+            ],
+            "values": { "field_root": "stop", "field_a": "a", "field_b": "b", "field_c": "c" },
+            "visible": [ "field_root" ]
+        },
+        {
+            "name": "an open chain shows every link",
+            "fields": [
+                { "key": "field_c", "type": "text", "conditional_logic": [ [ { "field": "field_b", "operator": "!=empty" } ] ] },
+                { "key": "field_b", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "!=empty" } ] ] },
+                { "key": "field_a", "type": "text", "conditional_logic": [ [ { "field": "field_root", "operator": "==", "value": "go" } ] ] },
+                { "key": "field_root", "type": "text" }
+            ],
+            "values": { "field_root": "go", "field_a": "a", "field_b": "b", "field_c": "c" },
+            "visible": [ "field_c", "field_b", "field_a", "field_root" ]
+        },
+        {
+            "name": "fields in a cycle stay hidden, and their dependents see them as empty",
+            "fields": [
+                { "key": "field_a", "type": "text", "conditional_logic": [ [ { "field": "field_b", "operator": "==empty" } ] ] },
+                { "key": "field_b", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "==empty" } ] ] },
+                { "key": "field_c", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "==empty" } ] ] },
+                { "key": "field_self", "type": "text", "conditional_logic": [ [ { "field": "field_self", "operator": "==empty" } ] ] }
+            ],
+            "values": { "field_a": "a", "field_b": "b" },
+            "visible": [ "field_c" ]
+        },
+        {
+            "name": "a cycle is found behind a rule that already failed",
+            "fields": [
+                { "key": "field_root", "type": "text" },
+                { "key": "field_a", "type": "text", "conditional_logic": [ [ { "field": "field_root", "operator": "==", "value": "go" }, { "field": "field_b", "operator": "==empty" } ] ] },
+                { "key": "field_b", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "==empty" } ] ] }
+            ],
+            "values": { "field_root": "stop" },
+            "visible": [ "field_root" ]
+        },
+        {
+            "name": "an unknown or message controller reads as empty",
+            "fields": [
+                { "key": "field_note", "type": "message", "conditional_logic": [ [ { "field": "field_a", "operator": "==empty" } ] ] },
+                { "key": "field_a", "type": "text", "conditional_logic": [ [ { "field": "field_missing", "operator": "==empty" }, { "field": "field_note", "operator": "==empty" } ] ] }
+            ],
+            "values": { "field_a": "", "field_missing": "posted anyway" },
+            "visible": [ "field_note", "field_a" ]
+        },
+        {
+            "name": "dates compare in the stored format whichever way the rule is written",
+            "fields": [
+                { "key": "field_date", "type": "date_picker" },
+                { "key": "field_a", "type": "text", "conditional_logic": [ [ { "field": "field_date", "operator": "==", "value": "2026-12-11" } ] ] },
+                { "key": "field_b", "type": "text", "conditional_logic": [ [ { "field": "field_date", "operator": "==", "value": "20261211" } ] ] },
+                { "key": "field_c", "type": "text", "conditional_logic": [ [ { "field": "field_date", "operator": ">", "value": "2026-01-01" } ] ] },
+                { "key": "field_d", "type": "text", "conditional_logic": [ [ { "field": "field_date", "operator": "<", "value": "20260101" } ] ] }
+            ],
+            "values": { "field_date": "20261211" },
+            "visible": [ "field_date", "field_a", "field_b", "field_c" ]
+        },
+        {
+            "name": "malformed logic hides the field",
+            "fields": [
+                { "key": "field_a", "type": "text", "conditional_logic": [ "nonsense" ] },
+                { "key": "field_b", "type": "text", "conditional_logic": [ [ { "operator": "==" } ] ] },
+                { "key": "field_c", "type": "text", "conditional_logic": [ [ { "field": "field_a", "operator": "~~", "value": "x" } ] ] }
+            ],
+            "values": {},
+            "visible": [ "field_c" ]
+        }
+    ]
+}

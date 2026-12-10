@@ -1,0 +1,47 @@
+{% autoescape 'html' %}
+{% set mark %}
+	{%- if required -%}
+		{%- if announce_required %} <span class="af-required acf-required" role="img" aria-label="{{ required_label }}">*</span>
+		{%- else %} <span class="af-required acf-required" aria-hidden="true">*</span>
+		{%- endif -%}
+	{%- endif -%}
+{% endset %}
+{% set help %}
+	{%- if instructions -%}
+		<p class="af-field-instructions -placement-{{ instruction_placement }}" id="{{ instructions_id }}">{{ instructions|raw }}</p>
+	{%- endif -%}
+{% endset %}
+<div{% include 'forms/attributes.twig' with { attributes: wrapper } only %}>
+	{% if grouped %}
+		<fieldset class="af-fieldset"{% include 'forms/attributes.twig' with { attributes: group } only %}>
+			<legend class="af-label acf-label">{{ label|raw }}{{ mark|raw }}</legend>
+			{% if instruction_placement == 'label' %}{{ help|raw }}{% endif %}
+
+			<div class="af-input acf-input">
+				{% include template %}
+			</div>
+		</fieldset>
+	{% else %}
+		{% if label or (instructions and instruction_placement == 'label') %}
+			<div class="af-label acf-label">
+				{% if takes_input %}
+					<label for="{{ id }}">{{ label|raw }}{{ mark|raw }}</label>
+				{% elseif label %}
+					<span class="af-label-text">{{ label|raw }}</span>
+				{% endif %}
+				{% if instruction_placement == 'label' %}{{ help|raw }}{% endif %}
+			</div>
+		{% endif %}
+
+		<div class="af-input acf-input">
+			{% include template %}
+		</div>
+	{% endif %}
+
+	{% if instruction_placement != 'label' %}{{ help|raw }}{% endif %}
+
+	{% if takes_input %}
+		<p class="af-field-error" id="{{ error_id }}" hidden></p>
+	{% endif %}
+</div>
+{% endautoescape %}

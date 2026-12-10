@@ -1,0 +1,13 @@
+{% autoescape 'html' %}
+<div class="af-true-false acf-true-false">
+	<input type="hidden" name="{{ input.name }}" value="0">
+	{% if message %}
+		<label class="af-choice" for="{{ id }}">
+			<input{% include 'forms/attributes.twig' with { attributes: input } only %}>
+			<span class="af-choice-label message">{{ message|raw }}</span>
+		</label>
+	{% else %}
+		<input{% include 'forms/attributes.twig' with { attributes: input } only %}>
+	{% endif %}
+</div>
+{% endautoescape %}

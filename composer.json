@@ -1,0 +1,38 @@
+{
+    "name": "tomorrow/forms",
+    "description": "Front-end forms for WordPress built from ACF field groups",
+    "license": "GPL-2.0-or-later",
+    "type": "wordpress-plugin",
+    "keywords": [
+        "wordpress",
+        "acf",
+        "forms"
+    ],
+    "authors": [
+        {
+            "name": "Tomorrow Studio",
+            "homepage": "https://tomorrowstudio.co.nz"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Tomorrow\\Forms\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tomorrow\\Tests\\": "tests/"
+        }
+    },
+    "require": {
+        "php": "^8.4"
+    },
+    "require-dev": {
+        "brain/monkey": "^2.6",
+        "phpunit/phpunit": "^11.5",
+        "timber/timber": "^2.0"
+    },
+    "scripts": {
+        "test": "phpunit"
+    }
+}

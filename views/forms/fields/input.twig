@@ -1,0 +1,11 @@
+{% autoescape 'html' %}
+{% if prepend %}
+	<span class="af-input-prepend acf-input-prepend">{{ prepend|raw }}</span>
+{% endif %}
+<div class="af-input-wrap acf-input-wrap">
+	<input{% include 'forms/attributes.twig' with { attributes: input } only %}>
+</div>
+{% if append %}
+	<span class="af-input-append acf-input-append">{{ append|raw }}</span>
+{% endif %}
+{% endautoescape %}

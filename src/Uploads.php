@@ -1,0 +1,144 @@
+<?php
+
+namespace Tomorrow\Forms;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Checks visitor uploads against their file field and moves them into the media library.
+ */
+final class Uploads {
+
+	const SCRIPTABLE_EXTENSIONS = [ 'svg', 'svgz', 'htm', 'html', 'xml' ];
+
+	const TOO_LARGE_ERRORS = [ UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE ];
+
+	/**
+	 * Pick the posted files that belong to the given file fields out of $_FILES['acf'], keyed by field key.
+	 */
+	public static function collect( array $fields, array $files ): array {
+		$uploads = [];
+
+		foreach ( $fields as $field ) {
+			$upload = self::isFileField( $field ) ? self::posted( $files, $field['key'] ) : null;
+
+			if ( null !== $upload ) {
+				$uploads[ $field['key'] ] = $upload;
+			}
+		}
+
+		return $uploads;
+	}
+
+	/**
+	 * The reason an upload cannot be accepted for its field, or null when it can.
+	 */
+	public static function check( array $field, array $upload ): ?string {
+		if ( in_array( $upload['error'], self::TOO_LARGE_ERRORS, true ) ) {
+			return __( 'The file is too large.', 'tomorrow-forms' );
+		}
+
+		if ( UPLOAD_ERR_OK !== $upload['error'] || ! is_uploaded_file( $upload['tmp_name'] ) ) {
+			return __( 'The file could not be uploaded. Please try again.', 'tomorrow-forms' );
+		}
+
+		return self::violation( $field, $upload['tmp_name'], $upload['name'] );
+	}
+
+	/**
+	 * Test a file on disk against the field's size and type limits and WordPress's allowed types.
+	 */
+	public static function violation( array $field, string $path, string $name ): ?string {
+		return self::sizeViolation( $field, (int) filesize( $path ) ) ?? self::typeViolation( $field, $path, $name );
+	}
+
+	/**
+	 * Store an accepted upload as an attachment and return its ID, or null when WordPress refuses it.
+	 */
+	public static function store( array $upload ): ?int {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+
+		$file = [
+			'name'     => sanitize_file_name( $upload['name'] ),
+			'tmp_name' => $upload['tmp_name'],
+		];
+
+		$attachment_id = media_handle_sideload( $file, 0 );
+
+		if ( is_wp_error( $attachment_id ) ) {
+			error_log( 'Tomorrow Forms: upload not stored: ' . $attachment_id->get_error_message() );
+
+			return null;
+		}
+
+		return (int) $attachment_id;
+	}
+
+	public static function discard( array $attachment_ids ): void {
+		foreach ( $attachment_ids as $attachment_id ) {
+			wp_delete_attachment( $attachment_id, true );
+		}
+	}
+
+	private static function isFileField( array $field ): bool {
+		return FieldType::File->value === ( $field['type'] ?? '' );
+	}
+
+	private static function posted( array $files, string $key ): ?array {
+		$name  = $files['name'][ $key ] ?? null;
+		$path  = $files['tmp_name'][ $key ] ?? null;
+		$error = $files['error'][ $key ] ?? UPLOAD_ERR_NO_FILE;
+
+		if ( ! is_string( $name ) || ! is_string( $path ) || UPLOAD_ERR_NO_FILE === (int) $error ) {
+			return null;
+		}
+
+		return [
+			'name'     => $name,
+			'tmp_name' => $path,
+			'error'    => (int) $error,
+		];
+	}
+
+	private static function sizeViolation( array $field, int $bytes ): ?string {
+		$min = $field['min_size'] ?? 0;
+		$max = $field['max_size'] ?? 0;
+
+		if ( $min && $bytes < acf_get_filesize( $min ) ) {
+			return sprintf( __( 'File size must be at least %s.', 'tomorrow-forms' ), acf_format_filesize( $min ) );
+		}
+
+		if ( $max && $bytes > acf_get_filesize( $max ) ) {
+			return sprintf( __( 'File size must not exceed %s.', 'tomorrow-forms' ), acf_format_filesize( $max ) );
+		}
+
+		return null;
+	}
+
+	private static function typeViolation( array $field, string $path, string $name ): ?string {
+		$detected  = wp_check_filetype_and_ext( $path, $name );
+		$extension = strtolower( (string) ( $detected['ext'] ?: '' ) );
+
+		if ( ! $extension || ! $detected['type'] || in_array( $extension, self::SCRIPTABLE_EXTENSIONS, true ) ) {
+			return __( 'This file type is not allowed.', 'tomorrow-forms' );
+		}
+
+		$allowed = self::allowedExtensions( $field );
+
+		if ( $allowed && ! in_array( $extension, $allowed, true ) ) {
+			return sprintf( __( 'File type must be %s.', 'tomorrow-forms' ), implode( ', ', $allowed ) );
+		}
+
+		return null;
+	}
+
+	private static function allowedExtensions( array $field ): array {
+		$listed = str_replace( [ ' ', '.' ], '', strtolower( (string) ( $field['mime_types'] ?? '' ) ) );
+
+		return array_values( array_filter( explode( ',', $listed ) ) );
+	}
+}

@@ -1,0 +1,62 @@
+<?php
+
+namespace Tomorrow\Tests\Unit;
+
+use Brain\Monkey\Filters;
+use Brain\Monkey\Functions;
+use Mockery;
+use Tomorrow\Forms\Admin\SettingsPage;
+use Tomorrow\Tests\TestCase;
+
+class SettingsPageTest extends TestCase {
+
+	protected function setUp(): void {
+		parent::setUp();
+		Functions\stubTranslationFunctions();
+	}
+
+	public function test_page_sits_under_forms_for_administrators(): void {
+		Functions\when( 'acf_add_local_field_group' )->justReturn( true );
+
+		Functions\expect( 'acf_add_options_sub_page' )->once()->with( Mockery::on( function ( array $page ) {
+			$this->assertSame( 'Settings', $page['menu_title'] );
+			$this->assertSame( 'edit.php?post_type=af_form', $page['parent_slug'] );
+			$this->assertSame( 'acf-options-settings', $page['menu_slug'] );
+			$this->assertSame( 'manage_options', $page['capability'] );
+			$this->assertSame( 'options', $page['post_id'] );
+
+			return true;
+		} ) );
+
+		SettingsPage::register();
+	}
+
+	public function test_field_group_keeps_the_legacy_key_location_and_filter(): void {
+		Functions\when( 'acf_add_options_sub_page' )->justReturn( [] );
+
+		$field = [ 'key' => 'field_af_example', 'name' => 'af_example', 'type' => 'password' ];
+
+		Filters\expectApplied( 'af/settings_fields' )
+			->once()
+			->andReturnUsing( fn( array $group ) => [ 'fields' => [ $field ] ] + $group );
+
+		Functions\expect( 'acf_add_local_field_group' )->once()->with( Mockery::on( function ( array $group ) use ( $field ) {
+			$this->assertSame( 'group_5957d1766a514', $group['key'] );
+			$this->assertSame( [ $field ], $group['fields'] );
+			$this->assertSame(
+				[ 'param' => 'options_page', 'operator' => '==', 'value' => 'acf-options-settings' ],
+				$group['location'][0][0]
+			);
+
+			return true;
+		} ) );
+
+		SettingsPage::register();
+	}
+
+	public function test_url_points_at_the_settings_screen(): void {
+		Functions\when( 'admin_url' )->alias( fn( string $path ) => 'https://example.test/wp-admin/' . $path );
+
+		$this->assertSame( 'https://example.test/wp-admin/edit.php?post_type=af_form&page=acf-options-settings', SettingsPage::url() );
+	}
+}

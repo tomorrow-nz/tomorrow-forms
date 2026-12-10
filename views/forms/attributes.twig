@@ -1,0 +1,5 @@
+{%- autoescape 'html' -%}
+	{%- for name, value in attributes -%}
+		{%- if value is same as(true) %} {{ name }}{% elseif value is not same as(false) and value is not null %} {{ name }}="{{ value }}"{% endif -%}
+	{%- endfor -%}
+{%- endautoescape -%}
