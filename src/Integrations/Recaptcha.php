@@ -3,6 +3,8 @@
 namespace Tomorrow\Forms\Integrations;
 
 use Tomorrow\Forms\Forms;
+use Tomorrow\Forms\Renderer;
+use Tomorrow\Forms\SubmissionPipeline;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -15,9 +17,13 @@ final class Recaptcha {
 
 	const FORM_KEY = 'recaptcha';
 
+	const SIGNED_ARG = '_recaptcha';
+
 	const SITE_KEY_ATTRIBUTE = 'data-recaptcha-site-key';
 
 	const ERROR_ATTRIBUTE = 'data-recaptcha-error';
+
+	const MODULE_ATTRIBUTE = 'data-recaptcha-module';
 
 	const TOKEN_NAME = 'g-recaptcha-response';
 
@@ -44,7 +50,8 @@ final class Recaptcha {
 		add_filter( 'af/form/restriction', [ self::class, 'closeWithoutKeys' ], 10, 2 );
 		add_filter( 'af/form/attributes', [ self::class, 'addSiteKey' ], 10, 2 );
 		add_action( 'af/form/enqueue', [ self::class, 'enqueue' ] );
-		add_action( 'af/form/before_submission', [ self::class, 'check' ] );
+		add_filter( Renderer::SIGNED_FILTER, [ self::class, 'signRequirement' ], 10, 2 );
+		add_action( SubmissionPipeline::VERIFY_HOOK, [ self::class, 'check' ] );
 	}
 
 	public static function defaultOff( mixed $form ): mixed {
@@ -89,6 +96,7 @@ final class Recaptcha {
 		}
 
 		$attributes[ self::SITE_KEY_ATTRIBUTE ] = self::siteKey();
+		$attributes[ self::MODULE_ATTRIBUTE ]   = self::moduleUrl();
 		$attributes[ self::ERROR_ATTRIBUTE ]    = __( 'The captcha could not be completed. Please try again.', 'tomorrow-forms' );
 
 		return $attributes;
@@ -108,10 +116,27 @@ final class Recaptcha {
 	}
 
 	/**
+	 * Records in the signed arguments that this render is protected, as a theme may turn it on for one embed only.
+	 */
+	public static function signRequirement( mixed $signed, mixed $form ): mixed {
+		if ( ! is_array( $signed ) ) {
+			return $signed;
+		}
+
+		unset( $signed[ self::SIGNED_ARG ] );
+
+		if ( self::isOn( $form ) ) {
+			$signed[ self::SIGNED_ARG ] = true;
+		}
+
+		return $signed;
+	}
+
+	/**
 	 * Fails the submission unless Google confirms the posted token.
 	 */
 	public static function check( mixed $form ): void {
-		if ( ! self::isOn( $form ) ) {
+		if ( ! self::isOn( $form ) && ! self::wasSigned() ) {
 			return;
 		}
 
@@ -146,8 +171,19 @@ final class Recaptcha {
 		return is_string( $value ) ? trim( $value ) : '';
 	}
 
+	/**
+	 * The address WordPress prints for the enqueued module, so forms.js importing it for a late-added form loads it once.
+	 */
+	private static function moduleUrl(): string {
+		return add_query_arg( 'ver', (string) filemtime( Forms::path( self::SCRIPT_PATH ) ), Forms::url( self::SCRIPT_PATH ) );
+	}
+
 	private static function isOn( mixed $form ): bool {
 		return is_array( $form ) && ! empty( $form[ self::FORM_KEY ] );
+	}
+
+	private static function wasSigned(): bool {
+		return ! empty( Forms::submission()?->args[ self::SIGNED_ARG ] );
 	}
 
 	private static function postedToken(): string {

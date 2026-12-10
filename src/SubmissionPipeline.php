@@ -7,9 +7,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Takes posted values through validation, upload storage and the af/ submission hooks.
+ * Takes posted values through verification, validation, upload storage and the af/ submission hooks.
  */
 final class SubmissionPipeline {
+
+	const VERIFY_HOOK = 'tomorrow/forms/verify';
 
 	const BEFORE_HOOK = 'af/form/before_submission';
 
@@ -25,6 +27,13 @@ final class SubmissionPipeline {
 
 		// Begun before validation because theme validators read values through af_get_field().
 		Forms::begin( $submission );
+
+		// Before validation and upload storage, which look up accounts and write to the media library.
+		self::fire( self::VERIFY_HOOK, $submission );
+
+		if ( $submission->failed() ) {
+			return $submission;
+		}
 
 		Validator::validate( $submission, $uploads );
 
@@ -47,9 +56,13 @@ final class SubmissionPipeline {
 		self::fire( self::SUBMISSION_HOOK, $submission );
 
 		// A handler that could not save (the entry, an edited post) fails the submission: no notifications go out.
-		if ( ! $submission->failed() ) {
-			AfterResponse::queue( $submission );
+		if ( $submission->failed() ) {
+			Uploads::discard( $stored );
+
+			return $submission;
 		}
+
+		AfterResponse::queue( $submission );
 
 		return $submission;
 	}

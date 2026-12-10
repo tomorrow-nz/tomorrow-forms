@@ -16,6 +16,7 @@ const TRUE_FALSE_TYPE = 'true_false';
 const DATE_TYPE = 'date_picker';
 const NATIVE_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const NUMERIC = /^\s*[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?\s*$/i;
+const RECAPTCHA_WIRED = 'tomorrowFormsRecaptcha';
 
 /**
  * Field values as conditional logic compares them, the same shapes SubmissionFactory::storable() gives the server
@@ -394,8 +395,30 @@ const send = async (form, body) => {
     return { ok: response.ok, status: response.status, body: await response.json().catch(() => null) };
 };
 
+/**
+ * reCAPTCHA module, imported on demand for a protected form that reached the page after its script was enqueued
+ */
+
+const ownModule = (address) => {
+    const url = new URL(address, import.meta.url);
+
+    return url.href.startsWith(new URL('.', import.meta.url).href) ? url.href : null;
+};
+
+const loadRecaptcha = async (form) => {
+    const address = form.dataset?.recaptchaModule;
+
+    if (!address || globalThis[RECAPTCHA_WIRED] || !ownModule(address)) {
+        return;
+    }
+
+    await import(ownModule(address));
+};
+
 // Integrations (reCAPTCHA) add to the form data here; a rejected promise fails the submission like a network error.
 const beforeSubmit = async (form, formData) => {
+    await loadRecaptcha(form);
+
     const pending = [];
     const waitUntil = (promise) => pending.push(Promise.resolve(promise));
     const proceed = announce(form, 'af:before-submit', { formData, waitUntil }, true);
@@ -406,6 +429,10 @@ const beforeSubmit = async (form, formData) => {
 };
 
 const submit = async (form, event) => {
+    if (event.defaultPrevented) {
+        return;
+    }
+
     event.preventDefault();
 
     if (form.classList.contains(SUBMITTING_CLASS)) {
@@ -483,6 +510,7 @@ export const setupForm = (form) => {
 
     ready.add(form);
     applyConditions(form);
+    loadRecaptcha(form).catch(() => {});
 };
 
 export const setupForms = (root = document) => root.querySelectorAll(FORM).forEach(setupForm);

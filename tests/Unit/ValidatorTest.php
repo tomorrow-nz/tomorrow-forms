@@ -66,6 +66,14 @@ class ValidatorTest extends TestCase {
 		$this->assertSame( 'Label field_name is required', $submission->fieldErrors['field_name'] );
 	}
 
+	public function test_a_required_file_is_satisfied_by_the_one_already_stored(): void {
+		$submission = self::submission( [ self::field( 'field_cv', 'file', 42, [ 'required' => 1 ] ) ] );
+
+		Validator::validate( $submission );
+
+		$this->assertFalse( $submission->failed() );
+	}
+
 	public function test_choices_must_be_ones_the_field_offers(): void {
 		$choices    = [ 'choices' => [ 'red' => 'Red', 'Cool' => [ 'blue' => 'Blue' ], 5 => 'Five' ] ];
 		$submission = self::submission( [

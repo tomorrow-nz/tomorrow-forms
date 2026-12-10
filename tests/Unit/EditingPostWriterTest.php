@@ -10,6 +10,7 @@ use Mockery;
 use Tomorrow\Forms\Editing\PostWriter;
 use Tomorrow\Forms\Editing\Results;
 use Tomorrow\Forms\Form;
+use Tomorrow\Forms\MergeTags;
 use Tomorrow\Forms\Submission;
 
 class EditingPostWriterTest extends EditingTestCase {
@@ -56,8 +57,8 @@ class EditingPostWriterTest extends EditingTestCase {
 		$this->assertSame( 'Hi', $this->written['insert']['post_content'] );
 	}
 
-	public function test_the_author_updates_their_post_without_touching_type_or_status(): void {
-		$this->logIn( self::AUTHOR );
+	public function test_an_editor_of_the_post_updates_it_without_touching_type_or_status(): void {
+		$this->logIn( self::AUTHOR, [ 'edit_post:' . self::POST_ID ] );
 
 		$submission = $this->write( $this->postSettings(), [ 'post' => self::POST_ID ] );
 
@@ -67,7 +68,7 @@ class EditingPostWriterTest extends EditingTestCase {
 	}
 
 	public function test_post_type_and_target_never_change_on_update_whatever_a_filter_returns(): void {
-		$this->logIn( self::AUTHOR );
+		$this->logIn( self::AUTHOR, [ 'edit_post:' . self::POST_ID ] );
 
 		Filters\expectApplied( 'af/form/editing/post_data' )->once()->andReturnUsing(
 			fn( array $data ) => [ 'ID' => 1, 'post_type' => 'page', 'import_id' => 2 ] + $data
@@ -92,6 +93,26 @@ class EditingPostWriterTest extends EditingTestCase {
 		$this->assertArrayNotHasKey( 'update', $this->written );
 	}
 
+	public function test_an_author_who_lost_the_right_to_edit_cannot_update_their_post(): void {
+		$this->logIn( self::AUTHOR );
+
+		$submission = $this->write( $this->postSettings(), [ 'post' => self::POST_ID ] );
+
+		$this->assertSame( [], $this->written );
+		$this->assertSame( [ 'You are not allowed to edit this content.' ], $submission->errors );
+	}
+
+	public function test_an_author_only_form_lets_the_author_update_their_post(): void {
+		$this->logIn( self::AUTHOR );
+
+		$form       = $this->form( $this->postSettings(), false, [ 'edit_own_posts' => [ 'message' => '' ] ] );
+		$submission = $this->begin( $form, [ 'post' => self::POST_ID ], [ $this->field( 'field_title', 'Mine' ) ] );
+
+		PostWriter::write( Form::fromArray( $form ), [ 'post' => self::POST_ID ], $submission );
+
+		$this->assertSame( 'Mine', $this->written['update']['post_title'] );
+	}
+
 	public function test_a_stranger_cannot_update_someone_elses_post(): void {
 		$this->logIn( self::STRANGER );
 
@@ -112,11 +133,19 @@ class EditingPostWriterTest extends EditingTestCase {
 		$this->assertTrue( $submission->failed() );
 	}
 
-	public function test_nothing_is_written_without_a_usable_target_or_settings(): void {
-		$this->logIn( self::AUTHOR );
+	public function test_an_unresolved_target_fails_the_submission(): void {
+		$this->logIn( self::AUTHOR, [ 'edit_post:' . self::POST_ID ] );
 
-		$this->write( $this->postSettings(), [ 'post' => 'param' ] );
-		$this->write( $this->postSettings(), [] );
+		foreach ( [ [ 'post' => 'param' ], [] ] as $args ) {
+			$this->assertSame( [ 'This form is not available.' ], $this->write( $this->postSettings(), $args )->errors );
+		}
+
+		$this->assertSame( [], $this->written );
+	}
+
+	public function test_nothing_is_written_without_settings(): void {
+		$this->logIn( self::AUTHOR, [ 'edit_post:' . self::POST_ID ] );
+
 		$this->write( false, [ 'post' => self::POST_ID ] );
 		$this->write( $this->postSettings( [ 'post_type' => '' ] ), [ 'post' => 'new' ] );
 
@@ -141,6 +170,19 @@ class EditingPostWriterTest extends EditingTestCase {
 			],
 			$this->savedValues
 		);
+	}
+
+	public function test_a_password_field_never_becomes_the_title_or_content(): void {
+		$settings = $this->postSettings( [
+			'post_title'   => [ 'field' => 'custom', 'format' => 'By {field:pass}' ],
+			'post_content' => [ 'field' => 'field_pass', 'format' => false ],
+		] );
+
+		Filters\expectApplied( 'af/merge_tags/resolve' )->andReturnUsing( fn( mixed $output, string $tag, array $fields ) => MergeTags::field( $output, $tag, $fields ) );
+
+		$this->write( $settings, [ 'post' => 'new' ], [ $this->field( 'field_pass', 'hunter2', 'password' ) ] );
+
+		$this->assertSame( [ 'post_type' => 'listing', 'post_title' => 'By', 'post_content' => ' ', 'post_status' => 'pending' ], $this->written['insert'] );
 	}
 
 	public function test_only_chosen_custom_fields_are_saved(): void {
@@ -169,7 +211,7 @@ class EditingPostWriterTest extends EditingTestCase {
 	}
 
 	public function test_an_update_fires_post_updated(): void {
-		$this->logIn( self::AUTHOR );
+		$this->logIn( self::AUTHOR, [ 'edit_post:' . self::POST_ID ] );
 
 		Actions\expectDone( 'af/form/editing/post_updated' )->once()->with( $this->posts[ self::POST_ID ], Mockery::type( 'array' ), [ 'post' => self::POST_ID ] );
 		Actions\expectDone( 'af/form/editing/post_created' )->never();

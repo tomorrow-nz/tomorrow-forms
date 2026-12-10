@@ -80,6 +80,10 @@ final class Prefill {
 			return (string) $core[ $field['key'] ];
 		}
 
-		return CustomFields::maps( $settings, $field ) ? acf_get_value( self::USER_PREFIX . $target->id, $field ) : $value;
+		if ( ! CustomFields::maps( $settings, $field ) || UserMeta::isProtected( (string) $field['name'] ) ) {
+			return $value;
+		}
+
+		return acf_get_value( self::USER_PREFIX . $target->id, $field );
 	}
 }

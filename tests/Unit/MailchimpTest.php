@@ -17,7 +17,7 @@ class MailchimpTest extends TestCase {
 
 	const API_KEY = 'testkey-us21';
 
-	const MEMBER_URL = 'https://us21.api.mailchimp.com/3.0/lists/a1b2c3/members/';
+	const MEMBERS_URL = 'https://us21.api.mailchimp.com/3.0/lists/a1b2c3/members';
 
 	const FIELDS = [
 		[ 'key' => 'field_first', 'name' => 'first_name', 'label' => 'First name', 'type' => 'text', 'value' => 'Ada', '_input' => 'Ada' ],
@@ -85,6 +85,8 @@ class MailchimpTest extends TestCase {
 		Functions\when( 'sanitize_key' )->returnArg();
 		Functions\when( 'get_post_type' )->alias( fn( int $post_id ) => 12 === $post_id ? 'af_form' : 'page' );
 		Functions\when( 'get_transient' )->justReturn( [ [ 'id' => 'a1b2c3', 'name' => 'Newsletter' ] ] );
+
+		Mailchimp::init();
 	}
 
 	protected function tearDown(): void {
@@ -116,17 +118,36 @@ class MailchimpTest extends TestCase {
 		$this->assertFalse( $form['mailchimp'] );
 	}
 
-	public function test_subscribe_upserts_the_member_by_email_hash(): void {
+	public function test_subscribe_adds_a_member_and_never_addresses_an_existing_one(): void {
 		Mailchimp::subscribe( self::FORM, self::FIELDS );
 
 		[ $url, $request ] = $this->requests[0];
 
-		$this->assertSame( self::MEMBER_URL . md5( 'ada@example.com' ), $url );
-		$this->assertSame( 'PUT', $request['method'] );
+		$this->assertSame( self::MEMBERS_URL, $url );
+		$this->assertSame( 'POST', $request['method'] );
 		$this->assertSame(
-			[ 'email_address' => 'Ada@Example.com', 'status_if_new' => 'subscribed', 'merge_fields' => [ 'FNAME' => 'Ada' ] ],
+			[ 'email_address' => 'Ada@Example.com', 'status' => 'subscribed', 'merge_fields' => [ 'FNAME' => 'Ada' ] ],
 			json_decode( $request['body'], true )
 		);
+	}
+
+	public function test_an_existing_member_is_left_alone_and_is_not_a_failure(): void {
+		$submission          = $this->submission( self::FORM );
+		$submission->entryId = 77;
+		$this->response      = [ 'code' => 400, 'body' => json_encode( [ 'title' => 'Member Exists', 'detail' => 'Ada@Example.com is already a list member.' ] ) ];
+
+		Functions\expect( 'add_post_meta' )->once()->with( 77, 'entry_integration_log', Mockery::on(
+			fn( array $row ) => true === $row['sent'] && '' === $row['error']
+		) );
+
+		$log = $this->logged( function () use ( $submission ) {
+			$this->dispatchSubmission( $submission );
+
+			Mailchimp::afterResponse();
+		} );
+
+		$this->assertSame( '', $log );
+		$this->assertCount( 1, $this->requests );
 	}
 
 	public function test_pickers_may_name_fields_instead_of_keys(): void {
@@ -141,7 +162,8 @@ class MailchimpTest extends TestCase {
 
 		MailchimpLegacy::instance()->add_subscriber_to_list( $form, self::FIELDS, [] );
 
-		$this->assertSame( self::MEMBER_URL . md5( 'ada@example.com' ), $this->requests[0][0] );
+		$this->assertSame( self::MEMBERS_URL, $this->requests[0][0] );
+		$this->assertSame( 'Ada@Example.com', json_decode( $this->requests[0][1]['body'], true )['email_address'] );
 		$this->assertSame( [ 'FNAME' => 'Ada' ], json_decode( $this->requests[0][1]['body'], true )['merge_fields'] );
 	}
 
@@ -178,7 +200,8 @@ class MailchimpTest extends TestCase {
 
 		Mailchimp::subscribe( self::FORM, self::FIELDS, $args );
 
-		$this->assertSame( self::MEMBER_URL . md5( 'grace@example.com' ), $this->requests[0][0] );
+		$this->assertSame( self::MEMBERS_URL, $this->requests[0][0] );
+		$this->assertSame( 'grace@example.com', json_decode( $this->requests[0][1]['body'], true )['email_address'] );
 		$this->assertSame( [ 'Website' ], json_decode( $this->requests[0][1]['body'], true )['tags'] );
 	}
 
@@ -201,9 +224,28 @@ class MailchimpTest extends TestCase {
 			return true;
 		} ) );
 
-		Mailchimp::afterResponse( $submission );
+		$this->dispatchSubmission( $submission );
+
+		$this->assertSame( [], $this->requests );
+
+		Mailchimp::afterResponse();
+		Mailchimp::afterResponse();
 
 		$this->assertCount( 1, $this->requests );
+	}
+
+	public function test_the_subscription_is_a_legacy_callback_a_theme_can_remove(): void {
+		$legacy = Mailchimp::addLegacyClasses( [] )['pro_core_mailchimp'];
+
+		$this->assertSame( 10, has_action( 'af/form/submission', [ $legacy, 'add_subscriber_to_list' ] ) );
+
+		remove_action( 'af/form/submission', [ $legacy, 'add_subscriber_to_list' ], 10 );
+
+		$this->dispatchSubmission( $this->submission( self::FORM ) );
+
+		Mailchimp::afterResponse();
+
+		$this->assertSame( [], $this->requests );
 	}
 
 	public function test_a_failure_is_logged_without_the_api_key_or_the_email(): void {
@@ -215,7 +257,11 @@ class MailchimpTest extends TestCase {
 			fn( array $row ) => false === $row['sent'] && 'HTTP 400 Invalid Resource' === $row['error']
 		) );
 
-		$log = $this->logged( fn() => Mailchimp::afterResponse( $submission ) );
+		$log = $this->logged( function () use ( $submission ) {
+			$this->dispatchSubmission( $submission );
+
+			Mailchimp::afterResponse();
+		} );
 
 		$this->assertStringContainsString( 'form_newsletter', $log );
 		$this->assertStringContainsString( 'HTTP 400 Invalid Resource', $log );
@@ -231,8 +277,10 @@ class MailchimpTest extends TestCase {
 
 		$this->assertSame( [], $this->requests );
 
-		Mailchimp::afterResponse( $submission );
-		Mailchimp::afterResponse( $submission );
+		$this->dispatchSubmission( $submission );
+
+		Mailchimp::afterResponse();
+		Mailchimp::afterResponse();
 
 		$this->assertCount( 1, $this->requests );
 	}
@@ -300,6 +348,19 @@ class MailchimpTest extends TestCase {
 		Forms::begin( $submission );
 
 		return $submission;
+	}
+
+	/**
+	 * Run af/form/submission as WordPress would: the subscription only when its callback is still hooked.
+	 */
+	private function dispatchSubmission( Submission $submission ): void {
+		$callback = [ MailchimpLegacy::instance(), 'add_subscriber_to_list' ];
+
+		if ( false === has_action( 'af/form/submission', $callback ) ) {
+			return;
+		}
+
+		$callback( $submission->form->toArray(), $submission->fields, $submission->args );
 	}
 
 	private function setStatic( string $class, string $property, mixed $value ): void {

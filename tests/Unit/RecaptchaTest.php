@@ -2,6 +2,7 @@
 
 namespace Tomorrow\Tests\Unit;
 
+use Brain\Monkey\Filters;
 use Brain\Monkey\Functions;
 use Tomorrow\Forms\Form;
 use Tomorrow\Forms\Forms;
@@ -9,6 +10,7 @@ use Tomorrow\Forms\Integrations\Recaptcha;
 use Tomorrow\Forms\Integrations\RecaptchaFields;
 use Tomorrow\Forms\Integrations\RecaptchaVerifier;
 use Tomorrow\Forms\Submission;
+use Tomorrow\Forms\SubmissionPipeline;
 use Tomorrow\Tests\TestCase;
 
 class RecaptchaTest extends TestCase {
@@ -34,6 +36,11 @@ class RecaptchaTest extends TestCase {
 		Functions\when( 'is_wp_error' )->justReturn( false );
 		Functions\when( 'wp_remote_retrieve_response_code' )->alias( fn( array $response ) => $response['response']['code'] );
 		Functions\when( 'wp_remote_retrieve_body' )->alias( fn( array $response ) => $response['body'] );
+		Functions\when( 'plugins_url' )->alias( fn( string $path ) => 'https://example.test/wp-content/plugins/tomorrow-forms/' . $path );
+		Functions\when( 'add_query_arg' )->alias( fn( string $key, string $value, string $url ) => "{$url}?{$key}={$value}" );
+		Functions\when( 'home_url' )->justReturn( 'https://Example.test/shop' );
+		Functions\when( 'wp_parse_url' )->alias( 'parse_url' );
+		Functions\when( 'sanitize_key' )->alias( fn( mixed $key ) => preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $key ) ) );
 	}
 
 	protected function tearDown(): void {
@@ -52,7 +59,9 @@ class RecaptchaTest extends TestCase {
 		$this->assertNotFalse( has_filter( 'af/form/restriction', [ Recaptcha::class, 'closeWithoutKeys' ] ) );
 		$this->assertNotFalse( has_filter( 'af/form/attributes', [ Recaptcha::class, 'addSiteKey' ] ) );
 		$this->assertNotFalse( has_action( 'af/form/enqueue', [ Recaptcha::class, 'enqueue' ] ) );
-		$this->assertNotFalse( has_action( 'af/form/before_submission', [ Recaptcha::class, 'check' ] ) );
+		$this->assertNotFalse( has_filter( 'tomorrow/forms/signed_args', [ Recaptcha::class, 'signRequirement' ] ) );
+		$this->assertNotFalse( has_action( SubmissionPipeline::VERIFY_HOOK, [ Recaptcha::class, 'check' ] ) );
+		$this->assertFalse( has_action( 'af/form/before_submission', [ Recaptcha::class, 'check' ] ) );
 	}
 
 	public function test_forms_are_unprotected_by_default(): void {
@@ -70,6 +79,7 @@ class RecaptchaTest extends TestCase {
 		$attributes = Recaptcha::addSiteKey( [ 'class' => 'af-form' ], self::PROTECTED_FORM );
 
 		$this->assertSame( 'site-key', $attributes['data-recaptcha-site-key'] );
+		$this->assertMatchesRegularExpression( '#^https://example\.test/wp-content/plugins/tomorrow-forms/assets/recaptcha\.js\?ver=\d+$#', $attributes['data-recaptcha-module'] );
 		$this->assertArrayHasKey( 'data-recaptcha-error', $attributes );
 		$this->assertStringNotContainsString( 'secret-key', implode( ' ', $attributes ) );
 	}
@@ -80,7 +90,6 @@ class RecaptchaTest extends TestCase {
 	}
 
 	public function test_the_script_is_enqueued_only_for_a_protected_form(): void {
-		Functions\when( 'plugins_url' )->alias( fn( string $path ) => 'https://example.test/wp-content/plugins/tomorrow-forms/' . $path );
 		Functions\expect( 'wp_enqueue_script_module' )
 			->once()
 			->with( 'tomorrow-forms-recaptcha', 'https://example.test/wp-content/plugins/tomorrow-forms/assets/recaptcha.js', [], \Mockery::type( 'string' ) );
@@ -145,6 +154,18 @@ class RecaptchaTest extends TestCase {
 		$this->assertFalse( $submission->failed() );
 	}
 
+	public function test_a_protected_render_signs_that_it_requires_the_captcha(): void {
+		$this->assertSame( [ 'id' => 'a', Recaptcha::SIGNED_ARG => true ], Recaptcha::signRequirement( [ 'id' => 'a' ], self::PROTECTED_FORM ) );
+		$this->assertSame( [ 'id' => 'a' ], Recaptcha::signRequirement( [ 'id' => 'a', Recaptcha::SIGNED_ARG => true ], self::OPEN_FORM ) );
+	}
+
+	public function test_a_render_protected_by_a_theme_is_verified_though_the_stored_form_is_not(): void {
+		Functions\expect( 'wp_remote_post' )->never();
+
+		$this->assertSame( [ 'Please complete the captcha.' ], $this->submit( self::OPEN_FORM, null, [ Recaptcha::SIGNED_ARG => true ] )->errors );
+		$this->assertFalse( $this->submit( self::OPEN_FORM, null, [ Recaptcha::SIGNED_ARG => false ] )->failed() );
+	}
+
 	public function test_a_missing_token_fails_without_calling_google(): void {
 		Functions\expect( 'wp_remote_post' )->never();
 
@@ -174,7 +195,7 @@ class RecaptchaTest extends TestCase {
 					],
 				]
 			)
-			->andReturn( $this->googleSays( '{"success":true}' ) );
+			->andReturn( $this->googleSays( '{"success":true,"hostname":"example.test"}' ) );
 
 		$this->assertFalse( $this->submit( self::PROTECTED_FORM, 'token' )->failed() );
 	}
@@ -201,16 +222,48 @@ class RecaptchaTest extends TestCase {
 		}
 	}
 
+	public function test_a_token_issued_for_another_host_fails(): void {
+		$replies = [
+			$this->googleSays( '{"success":true}' ),
+			$this->googleSays( '{"success":true,"hostname":"staging.example.test"}' ),
+			$this->googleSays( '{"success":true,"hostname":["example.test"]}' ),
+		];
+
+		foreach ( $replies as $reply ) {
+			Functions\when( 'wp_remote_post' )->justReturn( $reply );
+
+			$this->captureLog( fn() => $this->assertFalse( RecaptchaVerifier::passes( 'token', 'secret-key' ) ) );
+		}
+	}
+
+	public function test_the_site_host_passes_whatever_its_case(): void {
+		Functions\when( 'wp_remote_post' )->justReturn( $this->googleSays( '{"success":true,"hostname":"EXAMPLE.test"}' ) );
+
+		$this->assertTrue( RecaptchaVerifier::passes( 'token', 'secret-key' ) );
+	}
+
+	public function test_a_filter_allows_further_hosts(): void {
+		Functions\when( 'wp_remote_post' )->justReturn( $this->googleSays( '{"success":true,"hostname":"shop.example.com"}' ) );
+
+		Filters\expectApplied( RecaptchaVerifier::HOSTS_FILTER )
+			->once()
+			->with( [ 'example.test' ] )
+			->andReturn( [ 'example.test', 'Shop.Example.com' ] );
+
+		$this->assertTrue( RecaptchaVerifier::passes( 'token', 'secret-key' ) );
+	}
+
 	public function test_a_network_error_fails(): void {
 		$error = \Mockery::mock( 'WP_Error' );
-		$error->shouldReceive( 'get_error_message' )->andReturn( 'cURL error 28: timed out' );
+		$error->shouldReceive( 'get_error_message' )->andReturn( 'cURL error 28: timed out sending secret=secret-key' );
+		$error->shouldReceive( 'get_error_code' )->andReturn( 'http_request_failed' );
 
 		Functions\when( 'wp_remote_post' )->justReturn( $error );
 		Functions\when( 'is_wp_error' )->justReturn( true );
 
 		$logged = $this->captureLog( fn() => $this->assertTrue( $this->submit( self::PROTECTED_FORM, 'token' )->failed() ) );
 
-		$this->assertStringContainsString( 'timed out', $logged );
+		$this->assertStringContainsString( 'http_request_failed', $logged );
 		$this->assertStringNotContainsString( 'secret-key', $logged );
 	}
 
@@ -262,8 +315,8 @@ class RecaptchaTest extends TestCase {
 		$this->assertSame( 'true_false', $fields['field_form_integrations_recaptcha']['type'] );
 	}
 
-	private function submit( array $form, mixed $token = null ): Submission {
-		$submission = new Submission( Form::fromArray( $form ), [], [] );
+	private function submit( array $form, mixed $token = null, array $args = [] ): Submission {
+		$submission = new Submission( Form::fromArray( $form ), $args, [] );
 
 		unset( $_POST[ Recaptcha::TOKEN_NAME ] );
 

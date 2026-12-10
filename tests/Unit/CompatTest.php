@@ -60,6 +60,35 @@ class CompatTest extends TestCase {
 		$this->assertSame( self::FIELDS, AF()->submission['fields'] );
 	}
 
+	public function test_the_shim_takes_writes_that_later_reads_see(): void {
+		$submission = $this->begin( [ 'licensee' => 4 ] );
+
+		AF()->submission['origin_url'] = 'https://example.test/apply/';
+		AF()->submission['args']['licensee'] = 5;
+		$submission->addError( 'Try again later' );
+
+		$this->assertSame( 'https://example.test/apply/', AF()->submission['origin_url'] );
+		$this->assertSame( 5, AF()->submission['args']['licensee'] );
+		$this->assertSame( [ 'Try again later' ], AF()->submission['errors'] );
+		$this->assertSame( self::FIELDS, AF()->submission['fields'] );
+
+		AF()->submission['origin_url'] = '';
+
+		$this->assertSame( '', AF()->submission['origin_url'] );
+	}
+
+	public function test_writes_to_the_shim_end_with_their_submission(): void {
+		AF()->submission['origin_url'] = 'https://example.test/nowhere/';
+
+		$this->assertNull( AF()->submission );
+
+		$this->begin();
+		AF()->submission['origin_url'] = 'https://example.test/apply/';
+		$this->begin();
+
+		$this->assertSame( '', AF()->submission['origin_url'] );
+	}
+
 	public function test_errors_fail_the_submission(): void {
 		$submission = $this->begin();
 

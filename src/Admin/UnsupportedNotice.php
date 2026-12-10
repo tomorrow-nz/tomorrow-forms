@@ -47,7 +47,7 @@ final class UnsupportedNotice {
 
 	private static function explanation( bool $closed ): string {
 		if ( $closed ) {
-			return __( 'This form is closed to visitors: at least one required field is of a type that cannot be shown on the site. Unsupported fields (label, key, type):', 'tomorrow-forms' );
+			return __( 'This form is closed to visitors wherever a required field of a type that cannot be shown on the site is included. Unsupported fields (label, key, type):', 'tomorrow-forms' );
 		}
 
 		return __( 'These fields are of a type that cannot be shown on the site, so visitors will not see them (label, key, type):', 'tomorrow-forms' );

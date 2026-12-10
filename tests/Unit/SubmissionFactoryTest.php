@@ -98,6 +98,26 @@ class SubmissionFactoryTest extends TestCase {
 		$this->assertSame( '', $submission->fields[0]['_input'] );
 	}
 
+	public function test_a_file_being_edited_is_kept_when_no_replacement_is_uploaded(): void {
+		$fields = [
+			self::field( 'field_cv', 'file' ) + [ 'value' => '42', 'required' => 1 ],
+			self::field( 'field_photo', 'file' ) + [ 'value' => [ 'ID' => 43, 'url' => 'https://example.test/a.jpg' ] ],
+			self::field( 'field_other', 'file' ) + [ 'value' => 'https://example.test/b.pdf' ],
+			self::field( 'field_none', 'file' ) + [ 'value' => 0 ],
+		];
+
+		$submission = SubmissionFactory::create( self::form(), [], $fields, [ 'field_other' => '44' ] );
+
+		$this->assertSame( [ 42, 43, '', '' ], array_column( $submission->fields, '_input' ) );
+	}
+
+	public function test_a_kept_file_can_be_removed_explicitly(): void {
+		$field      = self::field( 'field_cv', 'file' ) + [ 'value' => '42' ];
+		$submission = SubmissionFactory::create( self::form(), [], [ $field ], [ 'field_cv' => SubmissionFactory::REMOVE_FILE ] );
+
+		$this->assertSame( '', $submission->fields[0]['_input'] );
+	}
+
 	public function test_a_field_with_an_upload_waits_for_its_attachment(): void {
 		$uploads    = [ 'field_cv' => [ 'name' => 'cv.pdf', 'tmp_name' => '/tmp/x', 'error' => 0 ] ];
 		$submission = SubmissionFactory::create( self::form(), [], [ self::field( 'field_cv', 'file' ) ], [], $uploads );

@@ -15,6 +15,8 @@ final class SubmissionFactory {
 
 	const UNSAVED = 0;
 
+	const REMOVE_FILE = 'remove';
+
 	/**
 	 * Uploads are keyed by field key; their fields get a value once the file is stored.
 	 */
@@ -55,13 +57,23 @@ final class SubmissionFactory {
 	 */
 	public static function storable( array $field, mixed $posted ): mixed {
 		return match ( FieldType::tryFrom( (string) ( $field['type'] ?? '' ) ) ) {
-			FieldType::File       => '',
+			FieldType::File       => self::REMOVE_FILE === $posted ? '' : ( self::storedFile( $field ) ?: '' ),
 			FieldType::TrueFalse  => self::text( $posted ) ? 1 : 0,
 			FieldType::Checkbox   => self::choices( $posted ),
 			FieldType::Select     => empty( $field['multiple'] ) ? self::text( $posted ) : self::choices( $posted ),
 			FieldType::DatePicker => Conditions::storedDate( self::text( $posted ) ),
 			default               => self::text( $posted ),
 		};
+	}
+
+	/**
+	 * The attachment a file field was prefilled with from the post or user being edited, kept unless replaced or removed.
+	 */
+	public static function storedFile( array $field ): int {
+		$stored = $field['value'] ?? null;
+		$stored = is_array( $stored ) ? $stored['ID'] ?? null : $stored;
+
+		return is_numeric( $stored ) ? max( 0, (int) $stored ) : 0;
 	}
 
 	private static function inputs( array $fields, array $posted, array $uploads ): array {

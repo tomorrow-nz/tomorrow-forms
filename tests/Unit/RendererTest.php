@@ -175,6 +175,46 @@ class RendererTest extends TestCase {
 		$this->assertStringNotContainsString( 'hunter', $html );
 	}
 
+	public function test_the_token_lists_the_fields_this_render_showed(): void {
+		$this->fields = [
+			$this->field( [ 'key' => 'field_staff', 'name' => 'staff_notes' ] ),
+			$this->field(),
+			$this->field( [ 'key' => 'field_email', 'name' => 'email' ] ),
+		];
+
+		Filters\expectApplied( 'af/field/before_render/name=staff_notes' )->andReturn( false );
+		Filters\expectApplied( 'af/form/args' )->andReturnUsing( fn( array $args ) => [ '_fields' => [ 'field_staff' ] ] + $args );
+
+		$html  = Renderer::render( self::FORM_KEY );
+		$token = $this->query( $html, '//input[@name="_args"]' )->item( 0 )->getAttribute( 'value' );
+
+		$this->assertSame( [ 'field_email', 'field_name' ], SignedArgs::decode( self::FORM_KEY, $token )['_fields'] );
+	}
+
+	public function test_integrations_can_sign_what_this_render_requires(): void {
+		$this->fields = [ $this->field() ];
+
+		Filters\expectApplied( 'af/form/before_render' )->andReturnUsing( fn( array $form ) => [ 'recaptcha' => true ] + $form );
+		Filters\expectApplied( 'tomorrow/forms/signed_args' )
+			->once()
+			->with( Mockery::type( 'array' ), Mockery::on( fn( array $form ) => true === $form['recaptcha'] ) )
+			->andReturnUsing( fn( array $signed ) => [ '_recaptcha' => true, '_fields' => [] ] + $signed );
+
+		$html  = Renderer::render( self::FORM_KEY );
+		$token = $this->query( $html, '//input[@name="_args"]' )->item( 0 )->getAttribute( 'value' );
+		$args  = SignedArgs::decode( self::FORM_KEY, $token );
+
+		$this->assertTrue( $args['_recaptcha'] );
+		$this->assertSame( [ 'field_name' ], $args['_fields'] );
+	}
+
+	public function test_scripts_are_enqueued_for_the_form_as_filtered_for_this_render(): void {
+		Filters\expectApplied( 'af/form/before_render' )->andReturnUsing( fn( array $form ) => [ 'recaptcha' => true ] + $form );
+		Actions\expectDone( 'af/form/enqueue' )->once()->with( Mockery::on( fn( array $form ) => true === ( $form['recaptcha'] ?? null ) ), [] );
+
+		Renderer::render( self::FORM_KEY );
+	}
+
 	public function test_a_required_unsupported_field_closes_the_form(): void {
 		$this->fields = [ $this->field(), $this->field( [ 'key' => 'field_consent', 'name' => 'consent', 'label' => 'Consent <b>', 'type' => 'group', 'required' => 1 ] ) ];
 

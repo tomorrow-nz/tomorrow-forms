@@ -38,6 +38,13 @@ class UnsupportedNoticeTest extends TestCase {
 		$this->assertStringNotContainsString( 'field_name', $notice );
 	}
 
+	public function test_a_required_field_is_said_to_close_the_form_only_where_it_is_included(): void {
+		$notice = $this->notice( 'af_form' );
+
+		$this->assertStringContainsString( 'closed to visitors wherever a required field of a type that cannot be shown on the site is included', $notice );
+		$this->assertStringNotContainsString( 'This form is closed to visitors:', $notice );
+	}
+
 	public function test_only_a_required_field_makes_it_an_error(): void {
 		$this->fields = array_slice( self::FIELDS, 0, 2 );
 

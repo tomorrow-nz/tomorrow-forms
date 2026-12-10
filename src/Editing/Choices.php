@@ -71,7 +71,7 @@ final class Choices {
 			$choices[ Picker::CUSTOM ] = __( 'Custom format', 'tomorrow-forms' );
 		}
 
-		$fields = self::ofForm( FieldScope::Stringable );
+		$fields = self::ofForm( FieldScope::Stringable, (string) ( $field['field_type'] ?? '' ) );
 
 		if ( $fields ) {
 			$choices[ __( 'Fields', 'tomorrow-forms' ) ] = $fields;
@@ -88,13 +88,19 @@ final class Choices {
 		return $field;
 	}
 
-	private static function ofForm( FieldScope $scope ): array {
+	private static function ofForm( FieldScope $scope, string $only_type = '' ): array {
 		$form_key = FormSettings::currentKey();
 
 		if ( '' === $form_key ) {
 			return [];
 		}
 
-		return array_column( FormRepository::fields( $form_key, $scope ), 'label', 'key' );
+		$fields = FormRepository::fields( $form_key, $scope );
+
+		if ( '' !== $only_type ) {
+			$fields = array_filter( $fields, fn( array $field ): bool => $only_type === $field['type'] );
+		}
+
+		return array_column( $fields, 'label', 'key' );
 	}
 }

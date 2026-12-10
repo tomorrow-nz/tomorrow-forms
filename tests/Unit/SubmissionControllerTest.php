@@ -3,6 +3,7 @@
 namespace Tomorrow\Tests\Unit;
 
 use Brain\Monkey\Functions;
+use Tomorrow\Forms\FieldResolver;
 use Tomorrow\Forms\FormRepository;
 use Tomorrow\Forms\Reply;
 use Tomorrow\Forms\SignedArgs;
@@ -57,12 +58,22 @@ class SubmissionControllerTest extends TestCase {
 	}
 
 	public function test_a_form_with_a_required_unsupported_field_accepts_nothing(): void {
-		$token   = SignedArgs::encode( 'form_route', [ 'honeypot' => true ] );
+		$token   = SignedArgs::encode( 'form_route', [ 'honeypot' => true, FieldResolver::SIGNED_KEYS => [ 'field_consent', 'field_name' ] ] );
 		$request = new WP_REST_Request( [ 'key' => 'form_route' ], [ '_args' => $token, 'acf' => [ 'field_name' => 'Ada' ] ] );
 
 		$response = SubmissionController::submit( $request );
 
 		$this->assertSame( Reply::FORBIDDEN, $response->status );
 		$this->assertSame( [ 'This form is not available.' ], $response->data['errors']['form'] );
+	}
+
+	public function test_a_token_that_does_not_list_the_rendered_fields_is_refused(): void {
+		$token   = SignedArgs::encode( 'form_route', [ 'honeypot' => true ] );
+		$request = new WP_REST_Request( [ 'key' => 'form_route' ], [ '_args' => $token, 'acf' => [ 'field_name' => 'Ada' ] ] );
+
+		$response = SubmissionController::submit( $request );
+
+		$this->assertSame( Reply::BAD_REQUEST, $response->status );
+		$this->assertSame( [ 'Your submission failed. Please reload the page and try again.' ], $response->data['errors']['form'] );
 	}
 }

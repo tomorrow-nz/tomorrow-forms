@@ -4,6 +4,7 @@ namespace Tomorrow\Forms\Editing;
 
 use Tomorrow\Forms\Form;
 use Tomorrow\Forms\Forms;
+use Tomorrow\Forms\Submission;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -28,6 +29,7 @@ final class Editing {
 
 		add_action( 'af/form/validate', [ UserValidation::class, 'validate' ], 10, 2 );
 		add_action( 'af/form/before_submission', [ Access::class, 'guard' ], self::EARLY, 3 );
+		add_action( 'af/form/before_submission', [ PasswordField::class, 'redact' ], self::EARLY );
 		add_action( 'af/form/submission', [ self::class, 'save' ], 10, 3 );
 
 		add_filter( 'af/merge_tags/custom', [ Results::class, 'tags' ], 10, 2 );
@@ -46,21 +48,43 @@ final class Editing {
 	public static function save( mixed $form, mixed $fields = [], mixed $args = [] ): void {
 		$submission = Forms::submission();
 		$form       = is_array( $form ) ? Form::fromArray( $form ) : null;
+		$args       = (array) $args;
 
-		if ( ! $submission || ! $form ) {
+		if ( ! $submission || ! $form || $submission->failed() ) {
 			return;
 		}
 
-		UserWriter::write( $form, (array) $args, $submission );
+		UserWriter::write( $form, $args, $submission );
+
+		if ( ! $submission->failed() ) {
+			PostWriter::write( $form, $args, $submission );
+		}
 
 		if ( $submission->failed() ) {
+			self::undo( $args, $submission );
+
 			return;
 		}
 
-		PostWriter::write( $form, (array) $args, $submission );
+		UserWriter::notify( $form, $args, $submission );
 	}
 
 	public static function registerPicker(): void {
 		acf_register_field_type( FieldPicker::class );
+	}
+
+	/**
+	 * The visitor is told the submission failed, so the account and entry it made must not block or double a retry.
+	 */
+	private static function undo( array $args, Submission $submission ): void {
+		UserWriter::discard( $args, $submission );
+
+		if ( ! $submission->entryId ) {
+			return;
+		}
+
+		wp_delete_post( $submission->entryId, true );
+
+		$submission->entryId = null;
 	}
 }

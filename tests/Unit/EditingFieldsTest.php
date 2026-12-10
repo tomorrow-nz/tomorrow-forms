@@ -113,6 +113,13 @@ class EditingFieldsTest extends TestCase {
 		$this->assertArrayHasKey( 'generate', $fields['field_form_editing_user_password']['choices'] );
 	}
 
+	public function test_only_password_fields_can_be_picked_as_the_password(): void {
+		$fields = array_column( Fields::add( [ 'fields' => self::CORE ] )['fields'], null, 'key' );
+
+		$this->assertSame( 'password', $fields['field_form_editing_user_password']['field_type'] );
+		$this->assertArrayNotHasKey( 'field_type', $fields['field_form_editing_user_email'] );
+	}
+
 	public function test_custom_fields_only_show_when_not_mapping_all(): void {
 		$fields = array_column( Fields::add( [ 'fields' => self::CORE ] )['fields'], null, 'key' );
 

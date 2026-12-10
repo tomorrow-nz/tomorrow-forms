@@ -8,6 +8,7 @@ const DISMISS_GRACE = 1000;
 const MESSAGES = '.af-messages';
 const FORM_ERROR_CLASSES = ['af-form-error', 'acf-notice', '-error'];
 const FALLBACK_ERROR = 'The captcha could not be completed. Please try again.';
+const WIRED = 'tomorrowFormsRecaptcha';
 
 const widgets = new WeakMap();
 
@@ -170,6 +171,17 @@ const onBeforeSubmit = (event) => {
     event.detail.waitUntil(appendToken(form, event.detail.formData));
 };
 
-document.addEventListener('focusin', onInteraction);
-document.addEventListener('pointerdown', onInteraction);
-document.addEventListener('af:before-submit', onBeforeSubmit);
+// forms.js imports this module for late-added forms, possibly under another address than the enqueued one.
+const wire = () => {
+    if (window[WIRED]) {
+        return;
+    }
+
+    window[WIRED] = true;
+
+    document.addEventListener('focusin', onInteraction);
+    document.addEventListener('pointerdown', onInteraction);
+    document.addEventListener('af:before-submit', onBeforeSubmit);
+};
+
+wire();

@@ -8,6 +8,7 @@ use ReflectionProperty;
 use Tomorrow\Forms\AfterResponse;
 use Tomorrow\Forms\Form;
 use Tomorrow\Forms\Forms;
+use Tomorrow\Forms\Integrations\Recaptcha;
 use Tomorrow\Forms\SubmissionPipeline;
 use Tomorrow\Tests\TestCase;
 
@@ -45,7 +46,7 @@ class SubmissionPipelineTest extends TestCase {
 		$order = [];
 		$form  = self::form();
 
-		foreach ( [ 'af/form/validate', 'af/form/before_submission', 'af/form/submission', AfterResponse::HOOK ] as $hook ) {
+		foreach ( [ SubmissionPipeline::VERIFY_HOOK, 'af/form/validate', 'af/form/before_submission', 'af/form/submission', AfterResponse::HOOK ] as $hook ) {
 			Actions\expectDone( $hook )->once()->whenHappen( function () use ( &$order, $hook ): void {
 				$order[] = $hook;
 			} );
@@ -59,7 +60,7 @@ class SubmissionPipelineTest extends TestCase {
 
 		$this->assertFalse( $submission->failed() );
 		$this->assertSame( $submission, Forms::submission() );
-		$this->assertSame( [ 'af/form/validate', 'af/form/before_submission', 'af/form/submission' ], $order );
+		$this->assertSame( [ SubmissionPipeline::VERIFY_HOOK, 'af/form/validate', 'af/form/before_submission', 'af/form/submission' ], $order );
 
 		AfterResponse::dispatch();
 
@@ -74,6 +75,31 @@ class SubmissionPipelineTest extends TestCase {
 		$submission = SubmissionPipeline::run( self::form(), [], self::FIELDS, [ 'field_name' => '' ] );
 
 		$this->assertSame( [ 'field_name' => 'Name is required' ], $submission->fieldErrors );
+	}
+
+	public function test_an_unverified_post_stops_before_validation_and_upload_storage(): void {
+		$form = new Form( key: 'form_contact', postId: 7, extra: [ 'recaptcha' => true ] );
+
+		Actions\expectDone( SubmissionPipeline::VERIFY_HOOK )
+			->once()
+			->with( $form->toArray(), \Mockery::type( 'array' ), [] )
+			->whenHappen( [ Recaptcha::class, 'check' ] );
+
+		Actions\expectDone( 'af/form/validate' )->never();
+		Actions\expectDone( 'af/form/before_submission' )->never();
+		Actions\expectDone( 'af/form/submission' )->never();
+		Actions\expectDone( AfterResponse::HOOK )->never();
+
+		Functions\expect( 'acf_validate_value' )->never();
+		Functions\expect( 'media_handle_sideload' )->never();
+		Functions\expect( 'wp_remote_post' )->never();
+		Functions\when( 'wp_unslash' )->returnArg();
+		Functions\when( 'sanitize_text_field' )->returnArg();
+
+		$submission = SubmissionPipeline::run( $form, [], self::FIELDS, [ 'field_name' => '' ] );
+
+		$this->assertSame( [ 'Please complete the captcha.' ], $submission->errors );
+		$this->assertSame( [], $submission->fieldErrors );
 	}
 
 	public function test_an_error_added_before_submission_stops_it(): void {

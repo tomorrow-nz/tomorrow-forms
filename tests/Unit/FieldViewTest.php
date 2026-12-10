@@ -69,6 +69,15 @@ class FieldViewTest extends TestCase {
 		$this->assertSame( 'forms/fields/text.twig', $context['template'] );
 	}
 
+	public function test_a_required_file_input_is_optional_once_a_file_is_stored(): void {
+		$empty  = $this->context( [ 'type' => 'file', 'required' => 1 ] );
+		$stored = $this->context( [ 'type' => 'file', 'required' => 1, 'value' => '42' ] );
+
+		$this->assertTrue( $empty['input']['required'] );
+		$this->assertArrayNotHasKey( 'required', $stored['input'] );
+		$this->assertArrayNotHasKey( 'value', $stored['input'] );
+	}
+
 	public function test_a_later_instance_suffixes_every_id_the_field_uses(): void {
 		$field   = $this->field( [ 'instructions' => 'Help', 'type' => 'radio', 'choices' => [ 'a' => 'A' ] ] );
 		$first   = FieldView::context( $field, 'label' );

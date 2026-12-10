@@ -3,6 +3,7 @@
 namespace Tomorrow\Forms\Editing;
 
 use Tomorrow\Forms\AcfWriter;
+use Tomorrow\Forms\FieldType;
 use Tomorrow\Forms\Form;
 use Tomorrow\Forms\Hooks;
 use Tomorrow\Forms\Submission;
@@ -29,11 +30,15 @@ final class PostWriter {
 		$settings = Config::post( $legacy );
 		$target   = Target::fromArg( $args['post'] ?? null );
 
-		if ( ! $settings || $target->isNone() || empty( $settings['post_type'] ) ) {
+		if ( ! $settings || empty( $settings['post_type'] ) ) {
 			return;
 		}
 
-		$denial = $target->exists() ? Access::postDenial( $legacy, $target->id ) : null;
+		$denial = match ( $target->kind ) {
+			TargetKind::None     => Access::unresolved(),
+			TargetKind::Existing => Access::postDenial( $legacy, $target->id ),
+			TargetKind::Create   => null,
+		};
 
 		if ( null !== $denial ) {
 			$submission->addError( $denial );
@@ -84,7 +89,12 @@ final class PostWriter {
 	 * A picked text field is stored as typed so it reads back unchanged when the post is edited again.
 	 */
 	private static function content( mixed $picker, Submission $submission ): ?string {
-		$input = Picker::field( $picker, $submission )['_input'] ?? null;
+		$field = Picker::field( $picker, $submission );
+		$input = $field['_input'] ?? null;
+
+		if ( FieldType::Password->value === ( $field['type'] ?? '' ) ) {
+			return null;
+		}
 
 		return is_string( $input ) ? $input : Picker::html( $picker, $submission );
 	}

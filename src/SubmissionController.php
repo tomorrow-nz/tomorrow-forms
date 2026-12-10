@@ -60,7 +60,7 @@ final class SubmissionController {
 		$args  = is_string( $token ) ? SignedArgs::decode( $form->key, $token ) : null;
 
 		if ( null === $args ) {
-			return Responder::failure( Reply::BAD_REQUEST, __( 'Your submission failed. Please reload the page and try again.', 'tomorrow-forms' ) );
+			return self::stale();
 		}
 
 		if ( self::isBot( $request ) ) {
@@ -73,7 +73,12 @@ final class SubmissionController {
 			return Responder::failure( Reply::FORBIDDEN, $restriction );
 		}
 
-		$fields  = FieldResolver::fields( $form, $args );
+		$fields = FieldResolver::offered( $form, $args );
+
+		if ( null === $fields ) {
+			return self::stale();
+		}
+
 		$closure = UnsupportedFields::closure( $fields );
 
 		if ( null !== $closure ) {
@@ -90,6 +95,10 @@ final class SubmissionController {
 		);
 
 		return $submission->failed() ? Responder::invalid( $submission ) : Responder::success( $form, $args, $submission );
+	}
+
+	private static function stale(): Reply {
+		return Responder::failure( Reply::BAD_REQUEST, __( 'Your submission failed. Please reload the page and try again.', 'tomorrow-forms' ) );
 	}
 
 	private static function isBot( WP_REST_Request $request ): bool {

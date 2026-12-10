@@ -31,6 +31,12 @@ final class Results {
 		self::$saved[ $submission ] = [ $type => $id ] + self::of( $submission );
 	}
 
+	public static function forget( Submission $submission, string $type ): void {
+		self::$saved ??= new WeakMap();
+
+		self::$saved[ $submission ] = array_diff_key( self::of( $submission ), [ $type => true ] );
+	}
+
 	/**
 	 * The post saved by a submission, by default the one being processed in this request.
 	 */

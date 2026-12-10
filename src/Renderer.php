@@ -26,6 +26,8 @@ final class Renderer {
 
 	const UNSIGNED_ARGS = [ 'echo' ];
 
+	const SIGNED_FILTER = 'tomorrow/forms/signed_args';
+
 	const REST_NONCE = 'wp_rest';
 
 	const EDITOR_CAPABILITY = 'edit_posts';
@@ -71,9 +73,11 @@ final class Renderer {
 		}
 
 		self::enqueue();
-		Hooks::action( 'af/form/enqueue', $form, $form->toArray(), $args );
 
 		$form = Form::fromArray( Hooks::filter( 'af/form/before_render', $form, $form->toArray(), $args ) ) ?? $form;
+
+		Hooks::action( 'af/form/enqueue', $form, $form->toArray(), $args );
+
 		$args = self::args( $form, $args );
 
 		return self::compile( 'forms/form.twig', self::formContext( $form, $args ) );
@@ -151,7 +155,7 @@ final class Renderer {
 		];
 
 		if ( ! $context['restricted'] ) {
-			$context += self::fieldsContext( $form, $args, $hook );
+			$context += self::fieldsContext( $form, $args, $hook, $groups );
 			$context += [
 				'nonce'    => $nonce,
 				'honeypot' => $args['honeypot'] ? self::honeypot( $form_id ) : [],
@@ -173,12 +177,12 @@ final class Renderer {
 		return 1 === $seen[ $name ] ? '' : '-' . $seen[ $name ];
 	}
 
-	private static function fieldsContext( Form $form, array $args, callable $hook ): array {
+	private static function fieldsContext( Form $form, array $args, callable $hook, array $groups ): array {
 		return [
 			'before_field_wrapper' => $hook( 'af/form/before_field_wrapper' ),
 			'label_placement'      => (string) $args['label_placement'],
 			'before_fields'        => $hook( 'af/form/before_fields' ),
-			'token'                => SignedArgs::encode( $form->key, self::signedArgs( $form, $args ) ),
+			'token'                => SignedArgs::encode( $form->key, self::signedArgs( $form, $args, $groups ) ),
 			'origin'               => acf_get_current_url(),
 			'hidden_fields'        => $hook( 'af/form/hidden_fields' ),
 			'after_fields'         => $hook( 'af/form/after_fields' ),
@@ -191,10 +195,14 @@ final class Renderer {
 	/**
 	 * The token is only encoded, not encrypted, so a password passed in `values` must not travel in it.
 	 */
-	private static function signedArgs( Form $form, array $args ): array {
+	private static function signedArgs( Form $form, array $args, array $groups ): array {
 		$args['values'] = array_diff_key( $args['values'], array_flip( FieldResolver::secretNames( $form ) ) );
 
-		return array_diff_key( $args, array_flip( self::UNSIGNED_ARGS ) );
+		$signed = (array) apply_filters( self::SIGNED_FILTER, array_diff_key( $args, array_flip( self::UNSIGNED_ARGS ) ), $form->toArray() );
+
+		$signed[ FieldResolver::SIGNED_KEYS ] = FieldResolver::keys( array_merge( ...array_column( $groups, 'fields' ) ) );
+
+		return $signed;
 	}
 
 	private static function formAttributes( Form $form, array $args, string $form_id, string $nonce ): array {

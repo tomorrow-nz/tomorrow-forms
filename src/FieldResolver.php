@@ -15,6 +15,8 @@ final class FieldResolver {
 
 	const PREFILL = 'af/field/prefill_value';
 
+	const SIGNED_KEYS = '_fields';
+
 	/**
 	 * Each field group with the fields left after exclusion and the af/field/before_render filters.
 	 */
@@ -37,6 +39,30 @@ final class FieldResolver {
 
 	public static function fields( Form $form, array $args ): array {
 		return array_merge( ...array_column( self::groups( $form, $args ), 'fields' ) );
+	}
+
+	/**
+	 * The field keys a render signs into its token, so a submission is held to what that page showed.
+	 */
+	public static function keys( array $fields ): array {
+		$keys = array_unique( array_column( $fields, 'key' ) );
+
+		sort( $keys );
+
+		return $keys;
+	}
+
+	/**
+	 * The fields the signed render offered that still resolve now, or null when the arguments list none.
+	 */
+	public static function offered( Form $form, array $args ): ?array {
+		$signed = $args[ self::SIGNED_KEYS ] ?? null;
+
+		if ( ! is_array( $signed ) ) {
+			return null;
+		}
+
+		return array_values( array_filter( self::fields( $form, $args ), fn ( array $field ): bool => in_array( $field['key'], $signed, true ) ) );
 	}
 
 	/**

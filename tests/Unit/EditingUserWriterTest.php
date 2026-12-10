@@ -37,7 +37,7 @@ class EditingUserWriterTest extends EditingTestCase {
 					'first_name' => 'Grace',
 					'user_email' => 'grace@example.com',
 					'user_login' => 'grace@example.com',
-					'user_pass'  => 'p\\"ss w\\\\ord',
+					'user_pass'  => 'p"ss w\\ord',
 					'role'       => 'subscriber',
 				],
 			],
@@ -53,7 +53,7 @@ class EditingUserWriterTest extends EditingTestCase {
 		$this->assertSame( [ 'field_email', 'field_first', 'field_phone' ], array_keys( $this->savedValues[ 'user_' . self::NEW_ID ] ) );
 	}
 
-	public function test_a_text_field_picked_as_the_password_is_not_saved_either(): void {
+	public function test_a_text_field_picked_as_the_password_is_neither_saved_nor_used(): void {
 		$fields = $this->fields();
 
 		$fields[3]['type'] = 'text';
@@ -61,6 +61,7 @@ class EditingUserWriterTest extends EditingTestCase {
 		$this->write( $this->userSettings(), [ 'user' => 'new' ], $fields );
 
 		$this->assertArrayNotHasKey( 'field_pass', $this->savedValues[ 'user_' . self::NEW_ID ] );
+		$this->assertSame( 'generated-pass', $this->written['insert']['user_pass'] );
 	}
 
 	public function test_a_password_is_generated_when_none_is_given(): void {
@@ -98,12 +99,46 @@ class EditingUserWriterTest extends EditingTestCase {
 		$this->assertTrue( $submission->failed() );
 	}
 
-	public function test_someone_who_can_create_users_may_create_a_privileged_one(): void {
+	public function test_creating_users_alone_does_not_create_a_privileged_one(): void {
 		$this->logIn( self::EDITOR, [ 'create_users' ] );
+
+		$submission = $this->write( $this->userSettings( [ 'role' => 'administrator' ] ), [ 'user' => 'new' ] );
+
+		$this->assertSame( [], $this->written );
+		$this->assertSame( [ 'This form cannot create accounts.' ], $submission->errors );
+	}
+
+	public function test_someone_who_can_create_and_promote_users_may_create_a_privileged_one(): void {
+		$this->logIn( self::EDITOR, [ 'create_users', 'promote_users' ] );
 
 		$this->write( $this->userSettings( [ 'role' => 'administrator' ] ), [ 'user' => 'new' ] );
 
 		$this->assertSame( 'administrator', $this->written['insert']['role'] );
+	}
+
+	public function test_a_filter_cannot_assign_a_role_outside_the_submitters_editable_roles(): void {
+		$this->logIn( self::EDITOR, [ 'create_users', 'promote_users', 'edit_user:' . self::AUTHOR ] );
+
+		Filters\expectApplied( 'editable_roles' )->andReturnUsing( fn( array $roles ) => array_diff_key( $roles, [ 'administrator' => true ] ) );
+		Filters\expectApplied( 'af/form/editing/user_data' )->twice()->andReturnUsing( fn( array $data ) => [ 'role' => 'administrator' ] + $data );
+
+		$submission = $this->write( $this->userSettings(), [ 'user' => 'new' ] );
+
+		$this->assertSame( [], $this->written );
+		$this->assertTrue( $submission->failed() );
+
+		$this->write( $this->userSettings(), [ 'user' => self::AUTHOR ] );
+
+		$this->assertArrayNotHasKey( 'role', $this->written['update'] );
+	}
+
+	public function test_no_account_is_created_without_a_valid_email(): void {
+		Filters\expectApplied( 'af/form/editing/user_data' )->once()->andReturnUsing( fn( array $data ) => [ 'user_email' => 'nope' ] + $data );
+
+		$submission = $this->write( $this->userSettings(), [ 'user' => 'new' ] );
+
+		$this->assertSame( [], $this->written );
+		$this->assertSame( [ 'An account needs a valid email address.' ], $submission->errors );
 	}
 
 	public function test_a_user_updates_their_own_details_but_not_login_password_or_role(): void {
@@ -165,10 +200,17 @@ class EditingUserWriterTest extends EditingTestCase {
 		$this->assertArrayNotHasKey( 'user_email', $this->written['update'] );
 	}
 
+	public function test_writing_a_user_does_not_notify_them_yet(): void {
+		Functions\expect( 'wp_new_user_notification' )->never();
+
+		$this->write( $this->userSettings( [ 'send_notification' => true ] ), [ 'user' => 'new' ] );
+	}
+
 	public function test_new_users_are_notified_when_the_form_asks(): void {
 		Functions\expect( 'wp_new_user_notification' )->once()->with( self::NEW_ID, null, 'both' );
 
-		$this->write( $this->userSettings( [ 'send_notification' => true ] ), [ 'user' => 'new' ] );
+		$this->notify( $this->userSettings( [ 'send_notification' => true ] ), [ 'user' => 'new' ] );
+		$this->notify( $this->userSettings(), [ 'user' => 'new' ] );
 	}
 
 	public function test_updated_users_are_not_notified(): void {
@@ -176,7 +218,29 @@ class EditingUserWriterTest extends EditingTestCase {
 
 		Functions\expect( 'wp_new_user_notification' )->never();
 
-		$this->write( $this->userSettings( [ 'send_notification' => true ] ), [ 'user' => self::AUTHOR ] );
+		$this->notify( $this->userSettings( [ 'send_notification' => true ] ), [ 'user' => self::AUTHOR ] );
+	}
+
+	public function test_a_user_created_by_a_failed_submission_is_removed(): void {
+		Functions\expect( 'wp_delete_user' )->once()->with( self::NEW_ID );
+
+		$args       = [ 'user' => 'new' ];
+		$submission = $this->write( $this->userSettings(), $args );
+
+		UserWriter::discard( $args, $submission );
+		UserWriter::discard( $args, $submission );
+
+		$this->assertNull( Results::userId( $submission ) );
+	}
+
+	public function test_an_updated_user_is_never_removed(): void {
+		$this->logIn( self::AUTHOR );
+
+		Functions\expect( 'wp_delete_user' )->never();
+
+		$args = [ 'user' => self::AUTHOR ];
+
+		UserWriter::discard( $args, $this->write( $this->userSettings(), $args ) );
 	}
 
 	public function test_hooks_fire_with_the_legacy_arguments(): void {
@@ -209,12 +273,34 @@ class EditingUserWriterTest extends EditingTestCase {
 		$this->assertSame( [ 'The account could not be saved. Please try again.' ], $submission->errors );
 	}
 
-	public function test_nothing_is_written_without_a_usable_target_or_settings(): void {
-		$this->write( $this->userSettings(), [ 'user' => 'current' ] );
-		$this->write( $this->userSettings(), [] );
-		$this->write( false, [ 'user' => 'new' ] );
+	public function test_an_unresolved_target_fails_the_submission(): void {
+		foreach ( [ [ 'user' => 'current' ], [] ] as $args ) {
+			$this->assertSame( [ 'This form is not available.' ], $this->write( $this->userSettings(), $args )->errors );
+		}
 
 		$this->assertSame( [], $this->written );
+	}
+
+	public function test_nothing_is_written_without_settings(): void {
+		$submission = $this->write( false, [ 'user' => 'new' ] );
+
+		$this->assertSame( [], $this->written );
+		$this->assertFalse( $submission->failed() );
+	}
+
+	public function test_the_password_typed_is_the_password_that_logs_in(): void {
+		Functions\when( 'wp_insert_user' )->alias( fn( array $data ) => $this->store( 'insert', [ 'hash' => password_hash( $data['user_pass'], PASSWORD_BCRYPT ) ] + $data, self::NEW_ID ) );
+
+		$fields = $this->fields();
+
+		$fields[1]['_input'] = "O'Brien";
+		$fields[1]['value']  = "O'Brien";
+		$fields[3]['_input'] = 'it\'s "my" pa\\ss';
+
+		$this->write( $this->userSettings(), [ 'user' => 'new' ], $fields );
+
+		$this->assertTrue( password_verify( 'it\'s "my" pa\\ss', $this->written['insert']['hash'] ) );
+		$this->assertSame( "O\\'Brien", $this->written['insert']['first_name'] );
 	}
 
 	private function fields(): array {
@@ -233,6 +319,12 @@ class EditingUserWriterTest extends EditingTestCase {
 		UserWriter::write( Form::fromArray( $form ), $args, $submission );
 
 		return $submission;
+	}
+
+	private function notify( array $settings, array $args ): void {
+		$submission = $this->write( $settings, $args );
+
+		UserWriter::notify( $submission->form, $args, $submission );
 	}
 
 	private function store( string $operation, array $data, int $id ): int {

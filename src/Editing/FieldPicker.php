@@ -21,6 +21,7 @@ final class FieldPicker extends acf_field {
 			'allow_null'    => 0,
 			'allow_custom'  => 0,
 			'choices'       => [],
+			'field_type'    => '',
 			'default_value' => Picker::EMPTY,
 			'placeholder'   => '',
 		];

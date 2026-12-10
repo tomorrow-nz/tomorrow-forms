@@ -28,18 +28,20 @@ final class UserWriter {
 
 	const NOTIFY = 'both';
 
-	const PROMOTE = 'promote_users';
-
 	public static function write( Form $form, array $args, Submission $submission ): void {
 		$legacy   = $form->toArray();
 		$settings = Config::user( $legacy );
 		$target   = Target::fromArg( $args['user'] ?? null );
 
-		if ( ! $settings || $target->isNone() ) {
+		if ( ! $settings ) {
 			return;
 		}
 
-		$denial = $target->exists() ? Access::userDenial( $target->id ) : null;
+		$denial = match ( $target->kind ) {
+			TargetKind::None     => Access::unresolved(),
+			TargetKind::Existing => Access::userDenial( $target->id ),
+			TargetKind::Create   => null,
+		};
 
 		if ( null !== $denial ) {
 			$submission->addError( $denial );
@@ -49,7 +51,7 @@ final class UserWriter {
 
 		$data   = self::data( $settings, $target, $submission );
 		$data   = self::pinned( (array) Hooks::filter( self::DATA_HOOK, $form, $data, $legacy, $args ), $target );
-		$denial = $target->creates() ? Access::roleDenial( (string) ( $data['role'] ?? '' ) ) : null;
+		$denial = $target->creates() ? self::creationDenial( $data, $legacy ) : null;
 
 		if ( null !== $denial ) {
 			$submission->addError( $denial );
@@ -66,15 +68,42 @@ final class UserWriter {
 			return;
 		}
 
-		CustomFields::save( $settings, Prefill::USER_PREFIX . $user->ID, $submission, [ Picker::fieldKey( $settings['password'] ?? null ) ] );
-
-		if ( $target->creates() && ! empty( $settings['send_notification'] ) ) {
-			wp_new_user_notification( $user->ID, null, self::NOTIFY );
-		}
-
+		CustomFields::save( $settings, Prefill::USER_PREFIX . $user->ID, $submission, self::unsavedKeys( $settings, $submission ) );
 		Results::record( $submission, Results::USER, $user->ID );
 
 		Hooks::action( $target->creates() ? self::CREATED_HOOK : self::UPDATED_HOOK, $form, $user, $legacy, $args );
+	}
+
+	/**
+	 * Tell a new user about their account, once everything the submission saves has been saved.
+	 */
+	public static function notify( Form $form, array $args, Submission $submission ): void {
+		$settings = Config::user( $form->toArray() );
+		$user_id  = self::created( $args, $submission );
+
+		if ( ! $user_id || empty( $settings['send_notification'] ) ) {
+			return;
+		}
+
+		wp_new_user_notification( $user_id, null, self::NOTIFY );
+	}
+
+	/**
+	 * Remove the account a submission created when a later save failed, so the visitor can submit again.
+	 */
+	public static function discard( array $args, Submission $submission ): void {
+		$user_id = self::created( $args, $submission );
+
+		if ( ! $user_id ) {
+			return;
+		}
+
+		if ( ! function_exists( 'wp_delete_user' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/user.php';
+		}
+
+		wp_delete_user( $user_id );
+		Results::forget( $submission, Results::USER );
 	}
 
 	/**
@@ -90,6 +119,24 @@ final class UserWriter {
 		}
 
 		return Picker::text( $settings['username'] ?? null, $submission );
+	}
+
+	private static function created( array $args, Submission $submission ): int {
+		return Target::fromArg( $args['user'] ?? null )->creates() ? (int) Results::userId( $submission ) : 0;
+	}
+
+	private static function unsavedKeys( array $settings, Submission $submission ): array {
+		$protected = array_filter( $submission->fields, fn( array $field ): bool => UserMeta::isProtected( (string) $field['name'] ) );
+
+		return [ Picker::fieldKey( $settings['password'] ?? null ), ...array_column( $protected, 'key' ) ];
+	}
+
+	private static function creationDenial( array $data, array $legacy ): ?string {
+		if ( ! is_email( (string) ( $data['user_email'] ?? '' ) ) ) {
+			return UserValidation::emailNeeded();
+		}
+
+		return Access::roleDenial( (string) ( $data['role'] ?? '' ), $legacy );
 	}
 
 	private static function data( array $settings, Target $target, Submission $submission ): array {
@@ -116,12 +163,8 @@ final class UserWriter {
 		] );
 	}
 
-	/**
-	 * Read from the password field's raw input, which is kept out of entries, emails and merge tags.
-	 */
 	private static function password( array $settings, Submission $submission ): string {
-		$input = Picker::field( $settings['password'] ?? null, $submission )['_input'] ?? null;
-		$input = is_string( $input ) ? trim( $input ) : '';
+		$input = PasswordField::input( $settings, $submission );
 
 		return '' === $input ? wp_generate_password() : $input;
 	}
@@ -136,15 +179,18 @@ final class UserWriter {
 			return $data;
 		}
 
-		if ( ! current_user_can( self::PROMOTE ) ) {
+		if ( ! Access::mayGrant( (string) ( $data['role'] ?? '' ) ) ) {
 			unset( $data['role'] );
 		}
 
 		return [ 'ID' => $target->id ] + $data;
 	}
 
+	/**
+	 * WordPress unslashes every value but the password, which it hashes as given.
+	 */
 	private static function save( array $data, Target $target ): int {
-		$data    = wp_slash( $data );
+		$data    = array_replace( wp_slash( $data ), array_intersect_key( $data, [ 'user_pass' => '' ] ) );
 		$user_id = AcfWriter::guarded( fn() => $target->creates() ? wp_insert_user( $data ) : wp_update_user( $data ) );
 
 		return is_wp_error( $user_id ) ? 0 : (int) $user_id;

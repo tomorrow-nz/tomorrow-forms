@@ -13,8 +13,14 @@ class EditingPrefillTest extends EditingTestCase {
 		Functions\when( 'acf_get_value' )->alias( fn( mixed $object_id, array $field ) => "{$object_id}:{$field['name']}" );
 	}
 
-	public function test_the_author_sees_the_post_in_the_fields(): void {
+	public function test_an_author_who_lost_the_right_to_edit_sees_nothing(): void {
 		$this->logIn( self::AUTHOR );
+
+		$this->assertSame( '', Prefill::fill( '', $this->field( 'field_body', '' ), $this->form( $this->postSettings() ), [ 'post' => self::POST_ID ] ) );
+	}
+
+	public function test_an_editor_of_the_post_sees_it_in_the_fields(): void {
+		$this->logIn( self::AUTHOR, [ 'edit_post:' . self::POST_ID ] );
 
 		$form = $this->form( $this->postSettings() );
 		$args = [ 'post' => self::POST_ID ];
@@ -46,7 +52,7 @@ class EditingPrefillTest extends EditingTestCase {
 	}
 
 	public function test_only_mapped_fields_are_read_from_the_post(): void {
-		$this->logIn( self::AUTHOR );
+		$this->logIn( self::AUTHOR, [ 'edit_post:' . self::POST_ID ] );
 
 		$form = $this->form( $this->postSettings( [ 'map_all_fields' => false, 'custom_fields' => [ 'field_price' ] ] ) );
 		$args = [ 'post' => self::POST_ID ];

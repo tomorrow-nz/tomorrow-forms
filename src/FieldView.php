@@ -202,8 +202,9 @@ final class FieldView {
 				'value' => self::nativeDate( $value ),
 			],
 			FieldType::File => [
-				'type'   => $type->value,
-				'accept' => self::accept( $field ),
+				'type'     => $type->value,
+				'accept'   => self::accept( $field ),
+				'required' => ! empty( $field['required'] ) && ! SubmissionFactory::storedFile( $field ),
 			],
 			FieldType::TrueFalse => [
 				'type'    => 'checkbox',

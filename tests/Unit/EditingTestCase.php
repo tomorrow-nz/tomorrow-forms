@@ -60,12 +60,17 @@ abstract class EditingTestCase extends TestCase {
 			self::STRANGER => $this->user( self::STRANGER, 'stranger@example.com' ),
 		];
 
+		$GLOBALS['wpdb'] = (object) [ 'base_prefix' => 'wp_' ];
+
+		Functions\when( 'remove_accents' )->alias( fn( string $text ) => strtr( $text, [ 'é' => 'e' ] ) );
 		Functions\when( 'get_current_user_id' )->alias( fn() => $this->currentUser );
 		Functions\when( 'current_user_can' )->alias( fn( string $capability, mixed ...$args ) => in_array( trim( $capability . ':' . ( $args[0] ?? '' ), ':' ), $this->capabilities, true ) );
 		Functions\when( 'get_post' )->alias( fn( mixed $id ) => $this->posts[ $id ] ?? null );
 		Functions\when( 'get_userdata' )->alias( fn( mixed $id ) => $this->users[ $id ] ?? false );
 		Functions\when( 'get_role' )->alias( fn( string $role ) => isset( $this->roles[ $role ] ) ? (object) [ 'capabilities' => $this->roles[ $role ] ] : null );
+		Functions\when( 'wp_roles' )->alias( fn() => (object) [ 'roles' => $this->roles ] );
 		Functions\when( 'get_option' )->justReturn( 'subscriber' );
+		Functions\when( 'is_email' )->alias( fn( string $email ) => (bool) filter_var( $email, FILTER_VALIDATE_EMAIL ) );
 		Functions\when( 'is_wp_error' )->alias( fn( mixed $thing ) => $thing instanceof \Exception );
 		Functions\when( 'wp_slash' )->alias( [ self::class, 'slash' ] );
 		Functions\when( 'wp_strip_all_tags' )->alias( fn( string $text ) => trim( strip_tags( $text ) ) );
@@ -77,6 +82,12 @@ abstract class EditingTestCase extends TestCase {
 
 			return true;
 		} );
+	}
+
+	protected function tearDown(): void {
+		unset( $GLOBALS['wpdb'] );
+
+		parent::tearDown();
 	}
 
 	public static function slash( mixed $value ): mixed {

@@ -101,14 +101,20 @@ class MailchimpClientTest extends TestCase {
 		$this->assertStringNotContainsString( self::API_KEY, $log );
 	}
 
-	public function test_send_reports_a_transport_error(): void {
+	public function test_send_reports_a_transport_error_by_code_as_its_message_may_hold_the_key(): void {
+		Functions\when( 'sanitize_key' )->alias( fn( mixed $key ) => preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $key ) ) );
+
 		$this->response = new class() {
+			public function get_error_code(): string {
+				return 'http_request_failed';
+			}
+
 			public function get_error_message(): string {
-				return 'cURL error 28: timed out';
+				return 'cURL error 28: timed out for Authorization: Basic ' . base64_encode( 'mailchimp:' . MailchimpClientTest::API_KEY );
 			}
 		};
 
-		$this->assertSame( 'cURL error 28: timed out', MailchimpClient::send( 'lists/a1b2c3/members/x', MailchimpClient::request( 'PUT', [ 'a' => 'b' ] ) ) );
+		$this->assertSame( 'Request failed: http_request_failed', MailchimpClient::send( 'lists/a1b2c3/members', MailchimpClient::request( 'POST', [ 'a' => 'b' ] ) ) );
 	}
 
 	public function test_send_leaves_the_member_detail_out_of_a_failure(): void {

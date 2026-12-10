@@ -6,7 +6,6 @@ use Tomorrow\Forms\Entries;
 use Tomorrow\Forms\Form;
 use Tomorrow\Forms\Forms;
 use Tomorrow\Forms\Hooks;
-use Tomorrow\Forms\Submission;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -19,7 +18,11 @@ final class Mailchimp {
 
 	const AFTER_RESPONSE = 'tomorrow/forms/after_response';
 
+	const SUBMISSION_HOOK = 'af/form/submission';
+
 	const REQUEST_FILTER = 'af/form/mailchimp/request';
+
+	const ALREADY_MEMBER = 'HTTP 400 Member Exists';
 
 	const LIST_FIELD = 'form_mailchimp_list';
 
@@ -49,6 +52,7 @@ final class Mailchimp {
 
 		add_filter( 'af/form/valid_form', [ self::class, 'addDefault' ] );
 		add_filter( 'af/form/from_post', [ self::class, 'loadSettings' ], 10, 2 );
+		add_action( self::SUBMISSION_HOOK, [ MailchimpLegacy::instance(), 'add_subscriber_to_list' ], 10, 3 );
 		add_action( self::AFTER_RESPONSE, [ self::class, 'afterResponse' ] );
 		add_filter( 'tomorrow/forms/legacy_classes', [ self::class, 'addLegacyClasses' ] );
 	}
@@ -123,9 +127,10 @@ final class Mailchimp {
 		return array_fill_keys( MailchimpLegacy::CLASSES, MailchimpLegacy::instance() ) + $classes;
 	}
 
-	public static function afterResponse( Submission $submission ): void {
-		self::subscribe( $submission->form->toArray(), $submission->fields, $submission->args );
-
+	/**
+	 * Send only what the af/form/submission callback queued, so a theme that unhooks it for an unticked consent box subscribes nobody.
+	 */
+	public static function afterResponse(): void {
 		$waiting       = self::$waiting;
 		self::$waiting = [];
 
@@ -148,7 +153,7 @@ final class Mailchimp {
 	}
 
 	/**
-	 * Add or update the audience member described by `$form['mailchimp']`, whose pickers name fields by key or name.
+	 * Add the audience member described by `$form['mailchimp']`, whose pickers name fields by key or name; an existing member is never changed.
 	 */
 	public static function subscribe( array $form, array $fields, array $args = [] ): void {
 		$target   = Form::fromArray( $form );
@@ -164,15 +169,17 @@ final class Mailchimp {
 			return;
 		}
 
-		$request = MailchimpClient::request( 'PUT', $member );
+		$request = MailchimpClient::request( 'POST', $member );
 		$request = Hooks::filter( self::REQUEST_FILTER, $target, $request, $form, $args );
-		$path    = is_array( $request ) ? self::memberPath( (string) $settings['list'], $request ) : '';
+		$path    = is_array( $request ) ? self::membersPath( (string) $settings['list'], $request ) : '';
 
 		if ( '' === $path ) {
 			return;
 		}
 
-		self::record( $target, (string) $settings['list'], MailchimpClient::send( $path, $request ) );
+		$failure = MailchimpClient::send( $path, $request );
+
+		self::record( $target, (string) $settings['list'], self::ALREADY_MEMBER === $failure ? '' : $failure );
 	}
 
 	private static function endOfTab( array $fields ): int {
@@ -200,13 +207,10 @@ final class Mailchimp {
 		return self::FORM_POST_TYPE === $post_type;
 	}
 
-	/**
-	 * Only `status_if_new` is sent, so someone who unsubscribed is not signed back up.
-	 */
 	private static function member( array $settings, array $fields ): array {
 		$member = [
 			'email_address' => sanitize_email( MailchimpPick::value( $settings['email'] ?? null, $fields ) ),
-			'status_if_new' => 'subscribed',
+			'status'        => 'subscribed',
 			'merge_fields'  => [],
 		];
 
@@ -222,9 +226,9 @@ final class Mailchimp {
 	}
 
 	/**
-	 * Reads the address back from the filtered request, as a theme may have changed who is subscribed.
+	 * The create-only endpoint, refused when a theme's filter left the request without a usable address.
 	 */
-	private static function memberPath( string $list, array $request ): string {
+	private static function membersPath( string $list, array $request ): string {
 		$body  = json_decode( (string) ( $request['body'] ?? '' ), true );
 		$email = is_array( $body ) ? $body['email_address'] ?? '' : '';
 
@@ -232,7 +236,7 @@ final class Mailchimp {
 			return '';
 		}
 
-		return sprintf( 'lists/%s/members/%s', rawurlencode( $list ), md5( strtolower( $email ) ) );
+		return sprintf( 'lists/%s/members', rawurlencode( $list ) );
 	}
 
 	private static function record( Form $form, string $list, string $failure ): void {

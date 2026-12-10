@@ -30,10 +30,39 @@ class FieldResolverTest extends TestCase {
 	}
 
 	public function test_a_field_removed_at_render_is_not_accepted_at_submit(): void {
+		$on_the_page = true;
+
+		Filters\expectApplied( 'af/field/before_render/name=staff_notes' )->andReturnUsing( function ( array $field ) use ( &$on_the_page ): array|false {
+			return $on_the_page ? false : $field;
+		} );
+
+		$signed = [ FieldResolver::SIGNED_KEYS => FieldResolver::keys( FieldResolver::fields( self::form(), [] ) ) ];
+
+		$this->assertNotContains( 'field_staff', $signed[ FieldResolver::SIGNED_KEYS ] );
+
+		$on_the_page = false;
+
+		$this->assertContains( 'staff_notes', array_column( FieldResolver::fields( self::form(), $signed ), 'name' ) );
+		$this->assertSame( [ 'name', 'region', 'intro', 'rows', 'secret' ], array_column( FieldResolver::offered( self::form(), $signed ), 'name' ) );
+	}
+
+	public function test_a_field_removed_since_the_render_is_not_accepted_at_submit(): void {
+		$signed = [ FieldResolver::SIGNED_KEYS => [ 'field_name', 'field_staff' ] ];
+
 		Filters\expectApplied( 'af/field/before_render/name=staff_notes' )->andReturn( false );
 
 		$this->assertNotContains( 'staff_notes', array_column( FormRepository::inputFields( self::form(), [] ), 'name' ) );
-		$this->assertNotContains( 'staff_notes', array_column( FieldResolver::fields( self::form(), [] ), 'name' ) );
+		$this->assertSame( [ 'name' ], array_column( FieldResolver::offered( self::form(), $signed ), 'name' ) );
+	}
+
+	public function test_arguments_without_the_rendered_fields_offer_nothing(): void {
+		$this->assertNull( FieldResolver::offered( self::form(), [] ) );
+		$this->assertNull( FieldResolver::offered( self::form(), [ FieldResolver::SIGNED_KEYS => 'field_name' ] ) );
+		$this->assertSame( [], FieldResolver::offered( self::form(), [ FieldResolver::SIGNED_KEYS => [] ] ) );
+	}
+
+	public function test_signed_keys_are_sorted_and_unique(): void {
+		$this->assertSame( [ 'field_a', 'field_b' ], FieldResolver::keys( [ [ 'key' => 'field_b' ], [ 'key' => 'field_a' ], [ 'key' => 'field_b' ] ] ) );
 	}
 
 	public function test_changes_made_at_render_are_the_contract_at_submit(): void {

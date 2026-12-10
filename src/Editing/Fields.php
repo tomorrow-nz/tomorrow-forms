@@ -2,6 +2,8 @@
 
 namespace Tomorrow\Forms\Editing;
 
+use Tomorrow\Forms\FieldType;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -156,6 +158,7 @@ final class Fields {
 			'default_value' => [ 'field' => UserWriter::GENERATE ],
 			'allow_null'    => 0,
 			'allow_custom'  => 0,
+			'field_type'    => FieldType::Password->value,
 		];
 
 		return [
@@ -172,7 +175,7 @@ final class Fields {
 				'label'             => __( 'User role', 'tomorrow-forms' ),
 				'name'              => 'form_editing_user_role',
 				'type'              => 'select',
-				'instructions'      => __( 'Only used for new users. A role that can manage the site or other users is refused unless the person submitting may create users.', 'tomorrow-forms' ),
+				'instructions'      => __( 'Only used for new users. Visitors can only register as a subscriber; any other role is refused unless the person submitting may create users and assign that role.', 'tomorrow-forms' ),
 				'required'          => 1,
 				'choices'           => [],
 				'default_value'     => 'subscriber',
@@ -182,7 +185,7 @@ final class Fields {
 			self::picker( 'user_username', __( 'Username', 'tomorrow-forms' ), $enabled, [ 'required' => 1 ] + $only_new + $same_as_email ),
 			self::picker( 'user_first_name', __( 'First name', 'tomorrow-forms' ), $enabled ),
 			self::picker( 'user_last_name', __( 'Last name', 'tomorrow-forms' ), $enabled ),
-			self::picker( 'user_password', __( 'Password', 'tomorrow-forms' ), $enabled, $only_new + $generate ),
+			self::picker( 'user_password', __( 'Password', 'tomorrow-forms' ), $enabled, $generate + [ 'instructions' => __( 'Only used for new users. Only password fields can be picked.', 'tomorrow-forms' ) ] ),
 			[
 				'key'               => 'field_form_editing_user_send_notification',
 				'label'             => __( 'Send notification', 'tomorrow-forms' ),

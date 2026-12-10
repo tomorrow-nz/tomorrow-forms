@@ -117,11 +117,11 @@ final class MailchimpClient {
 	}
 
 	/**
-	 * Why a response failed, without the member detail Mailchimp puts in its error body.
+	 * Why a response failed, without the member detail in Mailchimp's error body or a transport message that may quote the key.
 	 */
 	private static function failure( mixed $response ): string {
 		if ( is_wp_error( $response ) ) {
-			return $response->get_error_message();
+			return sprintf( 'Request failed: %s', sanitize_key( (string) $response->get_error_code() ) );
 		}
 
 		$status = (int) wp_remote_retrieve_response_code( $response );

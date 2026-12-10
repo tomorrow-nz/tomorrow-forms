@@ -15,7 +15,6 @@ class EditingUserValidationTest extends EditingTestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		Functions\when( 'is_email' )->alias( fn( string $email ) => (bool) filter_var( $email, FILTER_VALIDATE_EMAIL ) );
 		Functions\when( 'email_exists' )->alias( fn( string $email ) => $this->emails[ $email ] ?? false );
 		Functions\when( 'username_exists' )->alias( fn( string $username ) => in_array( $username, $this->usernames, true ) );
 	}
@@ -64,6 +63,28 @@ class EditingUserValidationTest extends EditingTestCase {
 			[ 'field_email' => 'This email has already been used' ],
 			$this->validate( [ 'user' => self::STRANGER ], 'author@example.com' )->fieldErrors
 		);
+	}
+
+	public function test_a_new_user_needs_an_email_even_when_no_field_can_be_marked(): void {
+		$without = [
+			'custom format' => [ 'field' => 'custom', 'format' => 'not-an-email' ],
+			'hidden field'  => [ 'field' => 'field_hidden', 'format' => false ],
+			'nothing'       => self::NO_PICK,
+		];
+
+		foreach ( $without as $case => $picker ) {
+			$settings   = $this->userSettings( [ 'email' => $picker, 'username' => [ 'field' => 'field_login', 'format' => false ] ] );
+			$submission = $this->validate( [ 'user' => 'new' ], 'new@example.com', $settings );
+
+			$this->assertSame( [ 'An account needs a valid email address.' ], $submission->errors, $case );
+		}
+	}
+
+	public function test_a_custom_format_cannot_take_a_used_email(): void {
+		$settings = $this->userSettings( [ 'email' => [ 'field' => 'custom', 'format' => 'author@example.com' ] ] );
+
+		$this->assertSame( [ 'This email has already been used' ], $this->validate( [ 'user' => 'new' ], '', $settings )->errors );
+		$this->assertSame( [], $this->validate( [ 'user' => self::STRANGER ], '', $settings )->errors );
 	}
 
 	public function test_an_earlier_error_on_the_field_is_kept(): void {

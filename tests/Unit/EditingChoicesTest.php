@@ -52,6 +52,17 @@ class EditingChoicesTest extends TestCase {
 		);
 	}
 
+	public function test_a_picker_limited_to_a_field_type_offers_only_fields_of_that_type(): void {
+		Functions\when( 'acf_get_fields' )->justReturn( [
+			[ 'key' => 'field_title', 'label' => 'Title', 'name' => 'title', 'type' => 'text' ],
+			[ 'key' => 'field_pass', 'label' => 'Password', 'name' => 'pass', 'type' => 'password' ],
+		] );
+
+		$choices = Choices::picker( [ 'choices' => [ 'generate' => 'Auto-generate' ], 'field_type' => 'password' ] );
+
+		$this->assertSame( [ 'generate' => 'Auto-generate', 'Fields' => [ 'field_pass' => 'Password' ] ], $choices );
+	}
+
 	public function test_custom_field_mapping_lists_every_form_field(): void {
 		$field = Choices::formFields( [ 'choices' => [] ] );
 
