@@ -15,7 +15,7 @@ use Tomorrow\Tests\TestCase;
 
 class MailchimpTest extends TestCase {
 
-	const API_KEY = 'fake-key-for-tests-us21';
+	const API_KEY = 'testkey-us21';
 
 	const MEMBER_URL = 'https://us21.api.mailchimp.com/3.0/lists/a1b2c3/members/';
 

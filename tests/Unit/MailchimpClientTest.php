@@ -8,7 +8,7 @@ use Tomorrow\Tests\TestCase;
 
 class MailchimpClientTest extends TestCase {
 
-	const API_KEY = 'fake-key-for-tests-us21';
+	const API_KEY = 'testkey-us21';
 
 	const LISTS = [
 		[ 'id' => 'a1b2c3', 'name' => 'Newsletter' ],
