@@ -15,6 +15,10 @@ class FieldViewTest extends TestCase {
 		Functions\when( 'wp_json_encode' )->alias( 'json_encode' );
 		Functions\when( 'esc_html' )->alias( 'htmlspecialchars' );
 		Functions\when( '__' )->returnArg();
+		Functions\when( 'add_query_arg' )->alias( fn( $key, $value, $url ) => "{$url}?{$key}={$value}" );
+		Functions\when( 'plugins_url' )->alias( fn( $path ) => 'https://example.test/wp-content/plugins/tomorrow-forms/' . $path );
+		Functions\when( 'wp_normalize_path' )->returnArg();
+		Functions\when( 'trailingslashit' )->alias( fn( $path ) => rtrim( $path, '/' ) . '/' );
 		Functions\when( 'wpautop' )->alias( fn( $text ) => "<p>{$text}</p>" );
 	}
 

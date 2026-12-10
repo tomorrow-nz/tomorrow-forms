@@ -27,6 +27,10 @@ final class FieldView {
 		'step' => 1,
 	];
 
+	const PICKER_PATH = 'assets/date-picker.js';
+
+	const DISPLAY_FORMAT = 'd/m/Y';
+
 	const AUTOCOMPLETE_DEFAULTS = [
 		'email' => 'email',
 		'url'   => 'url',
@@ -114,6 +118,7 @@ final class FieldView {
 			'value'                 => self::value( $field ),
 			'choices'               => self::choices( $field, $type, $id ),
 			'layout'                => (string) ( $field['layout'] ?? 'vertical' ),
+			'picker'                => self::picker( $field, $type ),
 			'message'               => self::message( $field, $type ),
 			'prepend'               => wp_kses_post( (string) ( $field['prepend'] ?? '' ) ),
 			'append'                => wp_kses_post( (string) ( $field['append'] ?? '' ) ),
@@ -147,6 +152,27 @@ final class FieldView {
 			'role'             => FieldType::Checkbox === $type ? 'group' : 'radiogroup',
 			'aria-labelledby'  => $label_id,
 			'aria-describedby' => $described_by,
+		] );
+	}
+
+	/**
+	 * What the calendar script needs to take over a date field; without it the browser's own date input is used.
+	 */
+	private static function picker( array $field, FieldType $type ): array {
+		if ( FieldType::DatePicker !== $type || ! apply_filters( 'tomorrow/forms/date_picker', true, $field ) ) {
+			return [];
+		}
+
+		return Attributes::clean( [
+			'data-module'    => add_query_arg( 'ver', (string) filemtime( Forms::path( self::PICKER_PATH ) ), Forms::url( self::PICKER_PATH ) ),
+			'data-format'    => self::setting( $field, 'display_format', self::DISPLAY_FORMAT ),
+			'data-first-day' => (string) (int) ( $field['first_day'] ?? 1 ),
+			'data-labels'    => [
+				'choose'   => __( 'Choose a date', 'tomorrow-forms' ),
+				'previous' => __( 'Previous month', 'tomorrow-forms' ),
+				'next'     => __( 'Next month', 'tomorrow-forms' ),
+				'clear'    => __( 'Clear', 'tomorrow-forms' ),
+			],
 		] );
 	}
 

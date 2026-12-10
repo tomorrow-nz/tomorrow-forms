@@ -72,6 +72,14 @@ To ship no styles at all:
 add_filter( 'tomorrow/forms/enqueue_style', '__return_false' );
 ```
 
+## Date picker
+
+A date field shows a text input in the field's ACF display format with a small calendar, in place of jQuery UI's. It has no dependencies, works from the keyboard (arrows, Page Up/Down, Enter, Escape) and posts the same value as before. Without JavaScript the browser's own date input is used. To always use the browser's:
+
+```php
+add_filter( 'tomorrow/forms/date_picker', '__return_false' );
+```
+
 ## Compatibility
 
 The plugin stores forms and entries in the `af_form` and `af_entry` post types and provides the `af/…` hooks, the `af_*` functions and the `advanced_form()` function and shortcode, so sites built on the Advanced Forms plugin keep their forms, settings, entries and theme code. It does nothing while that plugin is active.

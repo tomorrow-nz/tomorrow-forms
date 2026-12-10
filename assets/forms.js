@@ -665,6 +665,21 @@ const ownModule = (address) => {
     return url.href.startsWith(new URL('.', import.meta.url).href) ? url.href : null;
 };
 
+const DATE_PICKER = '.af-date-picker[data-module]';
+
+const loadDatePickers = async (form) => {
+    const pickers = [...(form.querySelectorAll?.(DATE_PICKER) ?? [])];
+    const address = pickers[0] && ownModule(pickers[0].dataset.module);
+
+    if (!address) {
+        return;
+    }
+
+    const { setupDatePicker } = await import(address);
+
+    pickers.forEach(setupDatePicker);
+};
+
 const loadRecaptcha = async (form) => {
     const address = form.dataset?.recaptchaModule;
 
@@ -787,6 +802,7 @@ export const setupForm = (form) => {
     setupPages(form);
     refreshCalculated(form);
     loadRecaptcha(form).catch(() => {});
+    loadDatePickers(form).catch(() => {});
 };
 
 export const setupForms = (root = document) => root.querySelectorAll(FORM).forEach(setupForm);

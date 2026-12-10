@@ -568,6 +568,7 @@ class RendererTest extends TestCase {
 
 	private function stubWordPress(): void {
 		Functions\when( '__' )->returnArg();
+		Functions\when( 'add_query_arg' )->alias( fn( $key, $value, $url ) => "{$url}?{$key}={$value}" );
 		Functions\when( 'esc_html' )->alias( 'htmlspecialchars' );
 		Functions\when( 'wp_kses_post' )->alias( fn( $html ) => strip_tags( $html, '<a><strong><em><br><p><span>' ) );
 		Functions\when( 'wp_json_encode' )->alias( 'json_encode' );

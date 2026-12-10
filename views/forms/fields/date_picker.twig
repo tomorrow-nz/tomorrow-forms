@@ -1,1 +1,5 @@
-{% include 'forms/fields/input.twig' %}
+{% autoescape 'html' %}
+<div class="af-date-picker acf-date-picker af-input-wrap acf-input-wrap"{% include 'forms/attributes.twig' with { attributes: picker } only %}>
+	<input{% include 'forms/attributes.twig' with { attributes: input } only %}>
+</div>
+{% endautoescape %}

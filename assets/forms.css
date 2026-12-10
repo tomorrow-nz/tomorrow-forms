@@ -297,3 +297,106 @@
 :where(.af-previous-button, .af-next-button) {
 	margin-right: 10px;
 }
+
+/* Date picker */
+:where(.af-date-picker) {
+	position: relative;
+}
+
+:where(.af-date-text) {
+	cursor: pointer;
+}
+
+:where(.af-calendar) {
+	background: Canvas;
+	border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+	border-radius: 6px;
+	box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+	color: CanvasText;
+	color-scheme: light;
+	font-size: 14px;
+	inset: calc(100% + 4px) auto auto 0;
+	line-height: 1.4;
+	padding: 12px;
+	position: absolute;
+	width: 280px;
+	z-index: 20;
+}
+
+:where(.af-calendar-header) {
+	align-items: center;
+	display: flex;
+	justify-content: space-between;
+	margin-bottom: 8px;
+}
+
+:where(.af-calendar-title) {
+	font-weight: 600;
+}
+
+:where(.af-calendar-grid) {
+	display: grid;
+	gap: 2px;
+	grid-template-columns: repeat(7, 1fr);
+}
+
+:where(.af-calendar-weekday) {
+	font-size: 12px;
+	opacity: 0.6;
+	padding: 4px 0;
+	text-align: center;
+}
+
+:where(.af-calendar button) {
+	appearance: none;
+	background: none;
+	border: 0;
+	border-radius: 4px;
+	color: inherit;
+	cursor: pointer;
+	font: inherit;
+	height: auto;
+	margin: 0;
+	min-width: 0;
+	padding: 0;
+	width: auto;
+}
+
+:where(.af-calendar-previous, .af-calendar-next) {
+	font-size: 18px;
+	height: 32px;
+	width: 32px;
+}
+
+:where(.af-calendar-day) {
+	aspect-ratio: 1;
+	text-align: center;
+}
+
+:where(.af-calendar button:hover) {
+	background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+:where(.af-calendar button:focus-visible) {
+	outline: 2px solid currentColor;
+	outline-offset: 1px;
+}
+
+:where(.af-calendar-day[aria-current="date"]) {
+	box-shadow: inset 0 0 0 1px currentColor;
+}
+
+:where(.af-calendar-day[aria-pressed="true"]) {
+	background: CanvasText;
+	color: Canvas;
+}
+
+:where(.af-calendar-footer) {
+	margin-top: 8px;
+	text-align: right;
+}
+
+:where(.af-calendar-clear) {
+	opacity: 0.7;
+	padding: 4px 8px;
+}
