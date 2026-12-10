@@ -20,6 +20,11 @@ final class Submission {
 	public ?int $entryId = null;
 
 	/**
+	 * Where a theme's submission handler redirected to, which replaces the form's own success reply.
+	 */
+	public string $redirect = '';
+
+	/**
 	 * Each field is an ACF field array carrying the formatted `value` and the raw `_input`.
 	 */
 	public function __construct(

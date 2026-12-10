@@ -9,16 +9,29 @@
 	display: none !important;
 }
 
-/* Layout: zero specificity, so any theme rule replaces it. */
-:where(.af-fields) {
-	display: flex;
-	flex-wrap: wrap;
+/* Fields stay in normal flow so margins between them collapse as themes built on ACF expect. Making .af-fields a flex or grid container switches the floats off. */
+:where(.af-form) .acf-fields::after {
+	clear: both;
+	content: "";
+	display: block;
+}
+
+:where(.af-form) .acf-field {
+	clear: both;
+}
+
+:where(.af-form) .acf-field[data-width] {
+	clear: none;
+	float: left;
+}
+
+:where(.af-form) .acf-field.-c0 {
+	clear: both;
 }
 
 :where(.af-fields > *) {
 	box-sizing: border-box;
 	min-width: 0;
-	width: 100%;
 }
 
 /* Spacing themes built on ACF already adjust, kept at ACF's specificity. */
@@ -59,6 +72,7 @@
 }
 
 :where(.af-form) .af-submit {
+	clear: both;
 	padding: 15px 12px;
 }
 
@@ -104,21 +118,44 @@
 }
 
 /* Checkbox, radio and button group options */
-:where(.af-form) ul.af-choices {
+:where(.af-form) ul.acf-radio-list,
+:where(.af-form) ul.acf-checkbox-list {
+	border: 1px solid transparent;
 	list-style: none;
 	margin: 0;
-	padding: 0;
+	padding: 1px;
+	position: relative;
+}
+
+/* ACF's option sizing, kept because themes styled on it measure from these. */
+:where(.af-form) ul.acf-radio-list li,
+:where(.af-form) ul.acf-checkbox-list li {
+	font-size: 13px;
+	line-height: 22px;
+	margin: 0;
+	overflow-wrap: break-word;
+	position: relative;
+}
+
+:where(.af-form) ul.acf-radio-list li label,
+:where(.af-form) ul.acf-checkbox-list li label {
+	display: inline;
+}
+
+:where(.af-form) ul.acf-radio-list li input[type="radio"],
+:where(.af-form) ul.acf-checkbox-list li input[type="checkbox"] {
+	margin: -1px 4px 0 0;
+	vertical-align: middle;
 }
 
 :where(.af-form) .acf-hl {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0 20px;
 }
 
-:where(.af-choice input) {
-	margin: 0 4px 0 0;
-	vertical-align: middle;
+:where(.af-form) ul.acf-radio-list.acf-hl li,
+:where(.af-form) ul.acf-checkbox-list.acf-hl li {
+	margin-right: 20px;
 }
 
 :where(.af-button-group) {
@@ -215,6 +252,7 @@
 
 /* Multi-page steps */
 :where(.af-page-wrap) {
+	clear: both;
 	display: flex;
 	gap: 4px 24px;
 	flex-wrap: wrap;

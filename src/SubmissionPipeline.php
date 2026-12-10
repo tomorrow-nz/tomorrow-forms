@@ -55,7 +55,9 @@ final class SubmissionPipeline {
 			return $submission;
 		}
 
+		HookRedirect::watch( $submission );
 		self::fire( self::SUBMISSION_HOOK, $submission );
+		$submission->redirect = HookRedirect::release();
 
 		// A handler that could not save (the entry, an edited post) fails the submission: no notifications go out.
 		if ( $submission->failed() ) {

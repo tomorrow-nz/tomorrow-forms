@@ -73,7 +73,15 @@ final class SubmissionController {
 			self::origin( $request )
 		);
 
-		return $submission->failed() ? Responder::invalid( $submission ) : Responder::success( $opened->form, $opened->args, $submission );
+		if ( $submission->failed() ) {
+			return Responder::invalid( $submission );
+		}
+
+		if ( '' !== $submission->redirect ) {
+			return new Reply( Reply::OK, HookRedirect::body( $submission->redirect ) );
+		}
+
+		return Responder::success( $opened->form, $opened->args, $submission );
 	}
 
 	private static function isBot( WP_REST_Request $request ): bool {

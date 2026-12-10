@@ -250,7 +250,7 @@ class RendererTest extends TestCase {
 		$wrapper = $this->query( $html, '//div[@data-key="field_name"]' )->item( 0 );
 		$input   = $this->query( $html, '//input[@id="acf-field_name"]' )->item( 0 );
 
-		$this->assertSame( 'af-field af-field-type-text af-field-name acf-field acf-field-text acf-field-name af-field-required', $wrapper->getAttribute( 'class' ) );
+		$this->assertSame( '-c0 af-field af-field-type-text af-field-name acf-field acf-field-text acf-field-name af-field-required', $wrapper->getAttribute( 'class' ) );
 		$this->assertSame( 'width:50%', $wrapper->getAttribute( 'style' ) );
 		$this->assertSame( 'name', $wrapper->getAttribute( 'data-name' ) );
 		$this->assertSame( 'text', $wrapper->getAttribute( 'data-type' ) );

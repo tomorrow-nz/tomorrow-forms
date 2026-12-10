@@ -62,9 +62,9 @@ A theme can override any template by adding a file with the same name under its 
 
 ## Styling
 
-A page with a form loads `assets/forms.css`: a small baseline that lays fields out with flexbox, honours each ACF field's width, makes inputs full width and styles validation errors and the multi-page steps. It keeps the field padding and label spacing ACF's stylesheet gave a front-end form, so a theme styled on top of Advanced Forms looks the same.
+A page with a form loads `assets/forms.css`: a small baseline that honours each ACF field's width (floats, with row starts worked out on the server, so a theme that makes `.af-fields` a flex or grid container takes over), makes inputs full width and styles validation errors and the multi-page steps. It keeps the field padding and label spacing ACF's stylesheet gave a front-end form, so a theme styled on top of Advanced Forms looks the same.
 
-The layout rules have no specificity, so any theme rule replaces them. Spacing and the error colour are custom properties on `.af-form`: `--af-field-padding`, `--af-label-gap` and `--af-error-color`.
+The rules sit at or below the specificity of ACF's own, so theme rules written against ACF still win. Spacing and the error colour are custom properties on `.af-form`: `--af-field-padding`, `--af-label-gap` and `--af-error-color`.
 
 To ship no styles at all:
 

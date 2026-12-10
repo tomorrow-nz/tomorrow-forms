@@ -62,9 +62,15 @@ final class Renderer {
 	}
 
 	/**
-	 * Add the library's views after the theme's, so a theme's views/forms/*.twig wins.
+	 * Add the library's views after the theme's, so a theme's views/forms/*.twig wins. Timber 1 keeps one flat list of locations.
 	 */
 	public static function addViewsLocation( array $locations ): array {
+		if ( ! defined( Loader::class . '::MAIN_NAMESPACE' ) ) {
+			$locations[] = Forms::path( 'views/' );
+
+			return $locations;
+		}
+
 		$locations[ Loader::MAIN_NAMESPACE ][] = Forms::path( 'views/' );
 
 		return $locations;
@@ -278,7 +284,7 @@ final class Renderer {
 		foreach ( $groups as $resolved ) {
 			do_action( 'af/field_group/before_field_group', $resolved['group'], $legacy, $args );
 
-			foreach ( $resolved['fields'] as $field ) {
+			foreach ( Rows::mark( $resolved['fields'] ) as $field ) {
 				self::field( $field, $form, $args, $id_suffix, $pages, $paged[ $field['key'] ] ?? null );
 			}
 
