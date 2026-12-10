@@ -92,7 +92,7 @@ class FormSettingsTest extends TestCase {
 		$message = FormSettings::showShortcode( [ 'key' => 'field_form_shortcode_message' ] )['message'];
 
 		$this->assertStringContainsString( '<code>form_&lt;b&gt;x</code>', $message );
-		$this->assertStringContainsString( '[advanced_form form=&quot;form_&lt;b&gt;x&quot;]', $message );
+		$this->assertStringContainsString( '[tomorrow_form form=&quot;form_&lt;b&gt;x&quot;]', $message );
 		$this->assertStringNotContainsString( '<b>', $message );
 	}
 

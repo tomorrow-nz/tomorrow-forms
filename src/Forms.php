@@ -44,6 +44,7 @@ final class Forms {
 			return;
 		}
 
+		require_once __DIR__ . '/functions.php';
 		require_once __DIR__ . '/compat.php';
 
 		foreach ( self::COMPONENTS as $component ) {

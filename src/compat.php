@@ -26,15 +26,7 @@ if ( ! function_exists( 'AF' ) ) {
 
 if ( ! function_exists( 'advanced_form' ) ) {
 	function advanced_form( $form_id_or_key, $args = [] ) {
-		ob_start();
-		do_action( 'af/form/render', $form_id_or_key, $args );
-		$output = (string) ob_get_clean();
-
-		if ( $args['echo'] ?? true ) {
-			echo $output;
-		}
-
-		return $output;
+		return tomorrow_form( $form_id_or_key, $args );
 	}
 }
 

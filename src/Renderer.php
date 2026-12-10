@@ -14,7 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Renderer {
 
-	const SHORTCODE = 'advanced_form';
+	const SHORTCODE = 'tomorrow_form';
+
+	const LEGACY_SHORTCODE = 'advanced_form';
 
 	const SCRIPT_HANDLE = 'tomorrow-forms';
 
@@ -38,6 +40,7 @@ final class Renderer {
 
 	public static function init(): void {
 		add_shortcode( self::SHORTCODE, [ self::class, 'shortcode' ] );
+		add_shortcode( self::LEGACY_SHORTCODE, [ self::class, 'shortcode' ] );
 		add_action( 'af/form/render', [ self::class, 'output' ], 10, 2 );
 		add_filter( 'timber/locations', [ self::class, 'addViewsLocation' ] );
 	}

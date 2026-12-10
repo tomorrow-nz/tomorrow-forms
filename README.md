@@ -29,11 +29,15 @@ The plugin has no runtime Composer dependencies and runs from a plain checkout.
 Create a form under **Forms** in the admin, assign field groups to it with the **Form** location rule, then render it:
 
 ```php
-advanced_form( 'form_contact', [ 'submit_text' => 'Send' ] );
+tomorrow_form( 'form_contact', [ 'submit_text' => 'Send' ] );
+```
+
+```twig
+{{ function('tomorrow_form', 'form_contact') }}
 ```
 
 ```
-[advanced_form form="form_contact"]
+[tomorrow_form form="form_contact"]
 ```
 
 Supported field types: text, textarea, number, range, email, url, password, select, checkbox, radio, button group, true/false, date picker, file and message.
@@ -42,7 +46,7 @@ A theme can override any template by adding a file with the same name under its 
 
 ## Compatibility
 
-The plugin stores forms and entries in the `af_form` and `af_entry` post types and provides the `af/…` hooks and `af_*` functions, so sites built on the Advanced Forms plugin keep their forms, settings, entries and theme code. It does nothing while that plugin is active.
+The plugin stores forms and entries in the `af_form` and `af_entry` post types and provides the `af/…` hooks, the `af_*` functions and the `advanced_form()` function and shortcode, so sites built on the Advanced Forms plugin keep their forms, settings, entries and theme code. It does nothing while that plugin is active.
 
 ## Development
 

@@ -85,7 +85,7 @@ final class FormSettings {
 			esc_html__( 'Form key:', 'tomorrow-forms' ),
 			esc_html( $form_key ),
 			esc_html__( 'Shortcode:', 'tomorrow-forms' ),
-			esc_html( sprintf( '[advanced_form form="%s"]', $form_key ) )
+			esc_html( sprintf( '[tomorrow_form form="%s"]', $form_key ) )
 		);
 
 		return $field;

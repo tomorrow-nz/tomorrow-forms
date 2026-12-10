@@ -19,6 +19,7 @@ class CompatTest extends TestCase {
 	];
 
 	public static function setUpBeforeClass(): void {
+		require_once dirname( __DIR__, 2 ) . '/src/functions.php';
 		require_once dirname( __DIR__, 2 ) . '/src/compat.php';
 	}
 
@@ -134,6 +135,15 @@ class CompatTest extends TestCase {
 		$this->assertTrue( af_has_submission( $hash ) );
 		$this->assertTrue( af_has_submission() );
 		$this->assertFalse( af_has_submission( af_form_instance_hash( 'form_contact', [ 'id' => 'footer' ] ) ) );
+	}
+
+	public function test_tomorrow_form_renders_and_advanced_form_is_its_alias(): void {
+		Actions\expectDone( 'af/form/render' )->twice()->with( 'form_contact', [ 'echo' => false ] )->whenHappen( function (): void {
+			echo '<form>';
+		} );
+
+		$this->assertSame( '<form>', tomorrow_form( 'form_contact', [ 'echo' => false ] ) );
+		$this->assertSame( '<form>', advanced_form( 'form_contact', [ 'echo' => false ] ) );
 	}
 
 	public function test_advanced_form_goes_through_the_render_action(): void {
