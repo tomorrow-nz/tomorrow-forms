@@ -43,9 +43,9 @@ class RetentionFieldsTest extends TestCase {
 		$this->assertSame( 'Privacy', $fields[2]['label'] );
 		$this->assertSame( 'af_entry_retention_days', $fields[3]['name'] );
 		$this->assertSame( [ 'number', 0 ], [ $fields[3]['type'], $fields[3]['min'] ] );
-		$this->assertStringContainsString( 'deleted permanently', $fields[3]['instructions'] );
-		$this->assertStringContainsString( 'files uploaded', $fields[3]['instructions'] );
-		$this->assertStringContainsString( 'blank or 0', $fields[3]['instructions'] );
+		$this->assertStringContainsString( 'deleted permanently', $fields[3]['af_hint'] );
+		$this->assertStringContainsString( 'files uploaded', $fields[3]['af_hint'] );
+		$this->assertSame( 'Leave blank or 0 to keep entries forever.', $fields[3]['instructions'] );
 	}
 
 	public function test_the_form_period_ends_the_entries_tab(): void {

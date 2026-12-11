@@ -2,6 +2,8 @@
 
 namespace Tomorrow\Forms\Retention;
 
+use Tomorrow\Forms\Admin\Hint;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -123,7 +125,8 @@ final class Fields {
 				'label'        => __( 'Delete entries after', 'tomorrow-forms' ),
 				'name'         => Period::SITE_FIELD,
 				'type'         => 'number',
-				'instructions' => __( 'Entries older than this are deleted permanently, together with the files uploaded with them unless a file is also used elsewhere on the site. Deleted entries cannot be recovered. Leave blank or 0 to keep entries forever. A form can set its own period on its Entries tab.', 'tomorrow-forms' ),
+				'instructions' => __( 'Leave blank or 0 to keep entries forever.', 'tomorrow-forms' ),
+				Hint::KEY      => __( 'Entries older than this are deleted permanently, together with the files uploaded with them unless a file is also used elsewhere on the site. Deleted entries cannot be recovered. A form can set its own period on its Entries tab.', 'tomorrow-forms' ),
 				'min'          => 0,
 				'step'         => 1,
 				'append'       => __( 'days', 'tomorrow-forms' ),
@@ -144,7 +147,8 @@ final class Fields {
 			'label'        => __( "Keep this form's entries for", 'tomorrow-forms' ),
 			'name'         => self::FORM_DAYS_NAME,
 			'type'         => 'number',
-			'instructions' => __( 'Leave blank to use the period set under Forms → Settings → Privacy, or enter 0 to keep them forever. Older entries and the files uploaded with them are deleted permanently.', 'tomorrow-forms' ),
+			'instructions' => __( 'Leave blank to use the site setting, or enter 0 to keep them forever.', 'tomorrow-forms' ),
+			Hint::KEY      => __( 'The site setting is under Forms → Settings → Privacy. Older entries and the files uploaded with them are deleted permanently.', 'tomorrow-forms' ),
 			'min'          => 0,
 			'step'         => 1,
 			'append'       => __( 'days', 'tomorrow-forms' ),
