@@ -181,7 +181,8 @@ class EmailsTest extends TestCase {
 			Functions\expect( 'add_post_meta' )->once()->andReturnUsing( function ( int $id, string $key, array $log ) {
 				$this->assertSame( 31, $id );
 				$this->assertSame( 'entry_email_log', $key );
-				$this->assertSame( [ 'Admin', 'office@example.com', true, '' ], [ $log['email'], $log['recipient'], $log['sent'], $log['error'] ] );
+				$this->assertSame( [ 'Admin', 'office@example.com', "Enquiry from Ada O'Neil Bcc: x@example.com", true, '' ], [ $log['email'], $log['recipient'], $log['subject'], $log['sent'], $log['error'] ] );
+				$this->assertArrayNotHasKey( 'content', $log );
 			} );
 		}
 
