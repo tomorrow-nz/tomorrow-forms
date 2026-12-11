@@ -48,6 +48,10 @@ final class Emails {
 			return;
 		}
 
+		if ( ! EmailRules::allow( $email, $form, $fields ) ) {
+			return;
+		}
+
 		$recipients = self::recipients( $email, $form, $fields );
 
 		if ( ! $recipients ) {
