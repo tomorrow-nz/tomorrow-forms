@@ -96,6 +96,16 @@ Each field shows its own error, the first one takes focus, and an alert region t
 
 A required field says "<Label> is required" unless the field's Validation tab in ACF gives it a Required message.
 
+### Updates
+
+The plugin updates itself from its [GitHub releases](https://github.com/tomorrow-nz/tomorrow-forms/releases): a new release shows on the Plugins screen like any other update, and installs in the background within about twelve hours. Pre-releases are ignored, so a version can be tried on staging before it reaches other sites. To keep a site on manual updates:
+
+```php
+add_filter( 'tomorrow/forms/auto_update', '__return_false' );
+```
+
+Do not also install the plugin through Composer on a site that updates this way: the next `composer install` would put the locked version back.
+
 ### Custom field types
 
 A field type the theme registers with ACF itself, such as a signature pad, is shown once the theme lists it. It prints with its own `render_field()` under the name the form posts, its value is saved as posted, and emails show what its `format_value()` returns.
