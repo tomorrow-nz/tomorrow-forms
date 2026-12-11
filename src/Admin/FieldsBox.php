@@ -55,10 +55,12 @@ final class FieldsBox {
 		printf( '<tr class="af-field-group-heading"><th scope="colgroup" colspan="3">%s</th></tr>', self::groupTitle( $group ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 
 		foreach ( (array) acf_get_fields( $group ) as $field ) {
+			$name = (string) ( $field['name'] ?? '' );
+
 			printf(
-				'<tr><td>%s</td><td><code>%s</code></td><td>%s</td></tr>',
+				'<tr><td>%s</td><td>%s</td><td>%s</td></tr>',
 				esc_html( wp_strip_all_tags( (string) ( $field['label'] ?? '' ) ) ),
-				esc_html( (string) ( $field['name'] ?? '' ) ),
+				'' === $name ? '' : '<code>' . esc_html( $name ) . '</code>',
 				esc_html( acf_get_field_type_label( (string) ( $field['type'] ?? '' ) ) )
 			);
 		}
