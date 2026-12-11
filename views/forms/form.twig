@@ -10,7 +10,7 @@
 		<div class="af-description">{{ description|raw }}</div>
 	{% endif %}
 
-	<div class="af-messages" aria-live="polite" tabindex="-1"></div>
+	<div class="af-messages" role="alert" tabindex="-1"></div>
 
 	{% if restricted %}
 		<div class="af-restricted-message">{{ restriction|raw }}</div>

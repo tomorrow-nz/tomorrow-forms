@@ -235,10 +235,57 @@
 	outline: none;
 }
 
+/* White on the error colour, as ACF's own notice is, so a theme that only restyles the background stays readable. */
 :where(.af-form-error) {
-	border-left: 4px solid var(--af-error-color);
-	color: var(--af-error-color);
-	padding: 8px 12px;
+	background: var(--af-error-color);
+	border-radius: 4px;
+	color: #fff;
+	margin: 0 0 8px;
+	padding: 10px 14px;
+}
+
+:where(.af-error-summary) :where(p, ul) {
+	margin: 0;
+}
+
+:where(.af-error-summary) :where(ul) {
+	list-style: disc;
+	padding: 4px 0 0 20px;
+}
+
+:where(.af-error-summary) :where(a) {
+	color: inherit;
+	text-decoration: underline;
+}
+
+:where(.af-toast) {
+	animation: af-toast-in 0.2s ease-out;
+	background: CanvasText;
+	border-radius: 6px;
+	bottom: 24px;
+	box-shadow: 0 6px 24px rgb(0 0 0 / 20%);
+	color: Canvas;
+	cursor: pointer;
+	font-size: 14px;
+	left: 50%;
+	max-width: calc(100vw - 32px);
+	padding: 10px 16px;
+	position: fixed;
+	translate: -50% 0;
+	z-index: 1000;
+}
+
+@keyframes af-toast-in {
+	from {
+		opacity: 0;
+		translate: -50% 8px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:where(.af-toast) {
+		animation: none;
+	}
 }
 
 :where(.af-form.af-submitting) :where(.af-submit-button) {

@@ -7,6 +7,9 @@ const SUCCESS = '.af-success';
 const CONTROLS = 'input, select, textarea, button';
 const INVALID_CLASSES = ['af-field-invalid', 'acf-error'];
 const FORM_ERROR_CLASSES = ['af-form-error', 'acf-notice', '-error'];
+const SUMMARY_CLASS = 'af-error-summary';
+const TOAST_CLASS = 'af-toast';
+const TOAST_TIME = 6000;
 const SUBMITTING_CLASS = 'af-submitting';
 const FALLBACK_ERROR = 'Something went wrong. Please try again.';
 const RESPONSE_NONE = 'none';
@@ -310,6 +313,7 @@ const clearFieldError = (field) => {
 const clearErrors = (form) => {
     form.querySelectorAll(FIELD).forEach(clearFieldError);
     form.querySelector(MESSAGES)?.replaceChildren();
+    hideToast(form);
 };
 
 const showFieldError = (field, message) => {
@@ -322,6 +326,49 @@ const showFieldError = (field, message) => {
         error.textContent = message;
         error.hidden = false;
     }
+};
+
+const invalidFields = (form) => [...form.querySelectorAll(`${FIELD}.${INVALID_CLASSES[0]}`)];
+
+const problemSentence = (form, count) => {
+    const sentence = count === 1 ? form.dataset.problemsOne : form.dataset.problemsMany;
+
+    return (sentence ?? '').replace('%d', String(count));
+};
+
+/** The list read out when a submit fails: how many fields need fixing, each one a link that moves focus to its field */
+const errorSummary = (form) => {
+    const fields = invalidFields(form);
+    const summary = document.createElement('div');
+    const sentence = document.createElement('p');
+    const list = document.createElement('ul');
+
+    if (!fields.length || !problemSentence(form, fields.length)) {
+        return [];
+    }
+
+    summary.classList.add(...FORM_ERROR_CLASSES, SUMMARY_CLASS);
+    sentence.textContent = problemSentence(form, fields.length);
+
+    list.append(
+        ...fields.map((field) => {
+            const item = document.createElement('li');
+            const target = fieldInputs(field).find((input) => input.id);
+            const link = document.createElement(target ? 'a' : 'span');
+
+            link.textContent = ownError(field)?.textContent ?? '';
+            item.append(link);
+
+            if (target) {
+                link.href = `#${target.id}`;
+            }
+
+            return item;
+        })
+    );
+    summary.append(sentence, list);
+
+    return [summary];
 };
 
 const showFormErrors = (form, messages) => {
@@ -339,8 +386,43 @@ const showFormErrors = (form, messages) => {
             paragraph.textContent = message;
 
             return paragraph;
-        })
+        }),
+        ...errorSummary(form)
     );
+};
+
+// The alert region is what a screen reader hears; the toast is the same sentence for someone looking at a field further down.
+const hideToast = (form) => form.querySelector(`:scope > .${TOAST_CLASS}`)?.remove();
+
+const showToast = (form, text) => {
+    const toast = document.createElement('div');
+
+    hideToast(form);
+
+    if (!text) {
+        return;
+    }
+
+    toast.className = TOAST_CLASS;
+    toast.textContent = text;
+    toast.setAttribute('aria-hidden', 'true');
+    toast.addEventListener('click', () => toast.remove());
+    form.append(toast);
+
+    setTimeout(() => toast.remove(), TOAST_TIME);
+};
+
+const onSummaryClick = (form, event) => {
+    const link = event.target.closest?.(`.${SUMMARY_CLASS} a`);
+    const input = link && document.getElementById(link.hash.slice(1));
+
+    if (!input) {
+        return;
+    }
+
+    event.preventDefault();
+    showPageOf(form, input);
+    input.focus();
 };
 
 const firstInvalidInput = (form) =>
@@ -363,6 +445,7 @@ const showErrors = (form, errors) => {
     });
 
     showFormErrors(form, formMessages);
+    showToast(form, problemSentence(form, invalidFields(form).length) || formMessages[0]);
     showPageOf(form, firstInvalidInput(form));
 
     (firstInvalidInput(form) ?? form.querySelector(MESSAGES))?.focus();
@@ -1002,6 +1085,7 @@ const setupOnLoad = () => {
     delegate('af:calculate', calculateSoon);
     delegate('click', onPageClick);
     delegate('click', onRepeaterClick);
+    delegate('click', onSummaryClick);
     delegate('pointerdown', onRowDrag);
     delegate('keydown', onRowKey);
     delegate('submit', submit);
