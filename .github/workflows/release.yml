@@ -25,4 +25,6 @@ jobs:
       - name: Publish as a pre-release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" tomorrow-forms.zip --prerelease --generate-notes --title "${GITHUB_REF_NAME}"
+        run: |
+          awk -v version="${GITHUB_REF_NAME#v}" '/^## /{found = index($0, "## " version " ") == 1} found' CHANGELOG.md > notes.md
+          gh release create "${GITHUB_REF_NAME}" tomorrow-forms.zip --prerelease --notes-file notes.md --title "${GITHUB_REF_NAME}"

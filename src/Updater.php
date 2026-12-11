@@ -33,6 +33,8 @@ final class Updater {
 
 	const AUTO_UPDATE_FILTER = 'tomorrow/forms/auto_update';
 
+	const DESCRIBED = [ 'Usage', 'Styling', 'Date picker', 'Compatibility' ];
+
 	public static function init(): void {
 		add_filter( 'update_plugins_' . self::HOST, [ self::class, 'check' ], 10, 3 );
 		add_filter( 'plugins_api', [ self::class, 'details' ], 10, 3 );
@@ -63,7 +65,7 @@ final class Updater {
 	}
 
 	/**
-	 * Fill the "View details" window from the release, since WordPress.org knows nothing of this plugin.
+	 * Fill the "View details" window from the plugin's own README and changelog, since WordPress.org knows nothing of it.
 	 */
 	public static function details( mixed $result, mixed $action, mixed $args ): mixed {
 		if ( 'plugin_information' !== $action || self::SLUG !== ( is_object( $args ) ? ( $args->slug ?? '' ) : '' ) ) {
@@ -71,18 +73,22 @@ final class Updater {
 		}
 
 		$release = self::latest();
-
-		if ( ! $release ) {
-			return $result;
-		}
+		$header  = get_file_data( Forms::path( Forms::PLUGIN_FILE ), [ 'version' => 'Version', 'php' => 'Requires PHP', 'author' => 'Author', 'author_uri' => 'Author URI' ] );
+		$readme  = self::read( 'README.md' );
 
 		return (object) [
 			'name'          => 'Tomorrow Forms',
 			'slug'          => self::SLUG,
-			'version'       => $release['version'],
+			'version'       => $release['version'] ?? $header['version'],
+			'author'        => sprintf( '<a href="%s">%s</a>', esc_url( $header['author_uri'] ), esc_html( $header['author'] ) ),
 			'homepage'      => 'https://' . self::HOST . '/' . self::REPOSITORY,
-			'download_link' => $release['package'],
-			'sections'      => [ 'changelog' => wpautop( esc_html( $release['notes'] ) ) ],
+			'requires_php'  => $header['php'],
+			'download_link' => $release['package'] ?? '',
+			'sections'      => array_filter( [
+				'description'  => Markdown::toHtml( self::description( $readme ) ),
+				'installation' => Markdown::toHtml( Markdown::section( $readme, 'Requirements' ) . "\n\n" . Markdown::section( $readme, 'Installation' ) ),
+				'changelog'    => Markdown::toHtml( self::changelog() ),
+			] ),
 		];
 	}
 
@@ -157,6 +163,29 @@ final class Updater {
 		}
 
 		return '';
+	}
+
+	/**
+	 * What the plugin is and how it is used: the README's feature table, then its usage, styling and compatibility notes.
+	 */
+	private static function description( string $readme ): string {
+		$intro    = preg_match( '/^\|.*\|$(?:\n^\|.*\|$)*/m', $readme, $table ) ? $table[0] : '';
+		$sections = array_map(
+			fn ( string $heading ): string => "# {$heading}\n\n" . Markdown::section( $readme, $heading ),
+			array_filter( self::DESCRIBED, fn ( string $heading ): bool => '' !== Markdown::section( $readme, $heading ) )
+		);
+
+		return implode( "\n\n", [ $intro, ...$sections ] );
+	}
+
+	private static function changelog(): string {
+		return trim( (string) preg_replace( '/^# .*$/m', '', self::read( 'CHANGELOG.md' ), 1 ) );
+	}
+
+	private static function read( string $file ): string {
+		$path = Forms::path( $file );
+
+		return is_readable( $path ) ? (string) file_get_contents( $path ) : '';
 	}
 
 	private static function file(): string {

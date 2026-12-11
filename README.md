@@ -34,7 +34,7 @@ A form is a set of ACF field groups plus settings for notifications, entries, re
 | **Light front end** | Twig templates and one small ES module. No jQuery, no ACF admin assets. |
 | **Strict submissions** | A REST endpoint that only accepts the fields the form showed. |
 | **Entries and email** | Entries saved as posts; notifications sent after the response and logged on the entry. |
-| **Integrations** | Mailchimp, reCAPTCHA, Turnstile and webhooks v2 (invisible). |
+| **Integrations** | Mailchimp, reCAPTCHA v2 (invisible), Cloudflare Turnstile and webhooks. |
 | **Editing** | Forms can create or edit posts and users, with capability checks. |
 | **Drop-in** | Keeps Advanced Forms' forms, entries, hooks and functions. |
 

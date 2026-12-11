@@ -4,6 +4,7 @@ namespace Tomorrow\Tests\Unit;
 
 use Brain\Monkey\Filters;
 use Brain\Monkey\Functions;
+use Tomorrow\Forms\Markdown;
 use Tomorrow\Forms\Updater;
 use Tomorrow\Tests\TestCase;
 
@@ -55,7 +56,8 @@ class UpdaterTest extends TestCase {
 		Functions\when( 'wp_remote_retrieve_response_code' )->alias( fn() => $this->status );
 		Functions\when( 'wp_remote_retrieve_body' )->alias( fn() => json_encode( $this->release ) );
 		Functions\when( 'esc_html' )->alias( 'htmlspecialchars' );
-		Functions\when( 'wpautop' )->alias( fn( string $text ) => "<p>{$text}</p>" );
+		Functions\when( 'esc_url' )->alias( 'htmlspecialchars' );
+		Functions\when( 'get_file_data' )->justReturn( [ 'version' => '0.0.1', 'php' => '8.4', 'author' => 'Tomorrow Studio', 'author_uri' => 'https://tomorrowstudio.co.nz' ] );
 	}
 
 	public function test_the_latest_stable_release_is_offered_as_an_update(): void {
@@ -118,9 +120,34 @@ class UpdaterTest extends TestCase {
 		$details = Updater::details( false, 'plugin_information', (object) [ 'slug' => 'tomorrow-forms' ] );
 
 		$this->assertSame( '1.2.3', $details->version );
-		$this->assertSame( '<p>Fixes &lt;script&gt;</p>', $details->sections['changelog'] );
+		$this->assertSame( self::ZIP, $details->download_link );
+		$this->assertSame( [ 'description', 'installation', 'changelog' ], array_keys( $details->sections ) );
+		$this->assertStringContainsString( '<h2>Usage</h2>', $details->sections['description'] );
+		$this->assertStringContainsString( '<li><strong>Drop-in</strong>', $details->sections['description'] );
+		$this->assertStringContainsString( 'Advanced Custom Fields', $details->sections['installation'] );
+		$this->assertMatchesRegularExpression( '/<h3>\d+\.\d+\.\d+ \(\d{4}-\d\d-\d\d\)<\/h3>\s*<ul><li>/', $details->sections['changelog'] );
+		$this->assertStringNotContainsString( '<script', implode( '', $details->sections ) );
 		$this->assertFalse( Updater::details( false, 'plugin_information', (object) [ 'slug' => 'akismet' ] ) );
 		$this->assertFalse( Updater::details( false, 'query_plugins', (object) [ 'slug' => 'tomorrow-forms' ] ) );
+	}
+
+	public function test_view_details_still_answers_when_github_cannot_be_reached(): void {
+		$this->status = 503;
+
+		$details = Updater::details( false, 'plugin_information', (object) [ 'slug' => 'tomorrow-forms' ] );
+
+		$this->assertSame( '0.0.1', $details->version );
+		$this->assertSame( '', $details->download_link );
+		$this->assertArrayHasKey( 'changelog', $details->sections );
+	}
+
+	public function test_markdown_is_escaped_before_it_is_marked_up(): void {
+		$html = Markdown::toHtml( "## Title <b>\n\nSome `code` and **bold** [link](https://example.test/a?b=1&c=2) <script>x</script>\n\n- one\n- two\n\n```php\necho '<p>';\n```" );
+
+		$this->assertStringContainsString( '<h3>Title &lt;b&gt;</h3>', $html );
+		$this->assertStringContainsString( '<code>code</code> and <strong>bold</strong> <a href="https://example.test/a?b=1&amp;c=2">link</a> &lt;script&gt;', $html );
+		$this->assertStringContainsString( '<ul><li>one</li><li>two</li></ul>', $html );
+		$this->assertStringContainsString( '<pre><code>echo &#039;&lt;p&gt;&#039;;</code></pre>', $html );
 	}
 
 	public function test_releases_install_by_themselves_unless_a_site_says_no(): void {
