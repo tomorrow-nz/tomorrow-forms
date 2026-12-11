@@ -31,6 +31,7 @@ final class FormSettings {
 		add_filter( 'add_post_metadata', [ self::class, 'keepFormKey' ], 10, 3 );
 		add_filter( 'af/form/from_post', [ self::class, 'loadEmails' ], 10, 2 );
 
+		add_action( 'edit_form_after_title', [ self::class, 'showKey' ] );
 		add_filter( 'acf/prepare_field/key=field_form_shortcode_message', [ self::class, 'showShortcode' ] );
 		add_filter( 'acf/prepare_field/key=field_form_email_recipient_field', [ self::class, 'recipientChoices' ] );
 		add_filter( 'acf/prepare_field/key=field_form_create_entries', [ self::class, 'linkEntries' ] );
@@ -76,20 +77,32 @@ final class FormSettings {
 		$form_key = self::currentKey();
 
 		if ( '' === $form_key ) {
-			$field['message'] = esc_html__( 'Save the form to get its key and shortcode.', 'tomorrow-forms' );
+			$field['message'] = esc_html__( 'Save the form to get its shortcode.', 'tomorrow-forms' );
 
 			return $field;
 		}
 
 		$field['message'] = sprintf(
-			'<strong>%s</strong> <code>%s</code><br><strong>%s</strong> <code>%s</code>',
-			esc_html__( 'Form key:', 'tomorrow-forms' ),
-			esc_html( $form_key ),
-			esc_html__( 'Shortcode:', 'tomorrow-forms' ),
-			esc_html( sprintf( '[tomorrow_form form="%s"]', $form_key ) )
+			'<span class="af-shortcode"><code>%s</code><button type="button" class="button button-small af-copy" data-copied="%s">%s</button></span>',
+			esc_html( sprintf( '[tomorrow_form form="%s"]', $form_key ) ),
+			esc_attr__( 'Copied!', 'tomorrow-forms' ),
+			esc_html__( 'Copy', 'tomorrow-forms' )
 		);
 
 		return $field;
+	}
+
+	/**
+	 * Print the form key under the title, where Advanced Forms showed it.
+	 */
+	public static function showKey(): void {
+		$form_key = self::currentKey();
+
+		if ( '' === $form_key ) {
+			return;
+		}
+
+		printf( '<p class="af-form-key"><strong>%s</strong> %s</p>', esc_html__( 'Form key:', 'tomorrow-forms' ), esc_html( $form_key ) );
 	}
 
 	public static function recipientChoices( array $field ): array {

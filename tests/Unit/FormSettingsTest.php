@@ -91,15 +91,18 @@ class FormSettingsTest extends TestCase {
 
 		$message = FormSettings::showShortcode( [ 'key' => 'field_form_shortcode_message' ] )['message'];
 
-		$this->assertStringContainsString( '<code>form_&lt;b&gt;x</code>', $message );
-		$this->assertStringContainsString( '[tomorrow_form form=&quot;form_&lt;b&gt;x&quot;]', $message );
+		$this->assertStringContainsString( '<code>[tomorrow_form form=&quot;form_&lt;b&gt;x&quot;]</code><button', $message );
 		$this->assertStringNotContainsString( '<b>', $message );
+
+		$this->expectOutputString( '<p class="af-form-key"><strong>Form key:</strong> form_&lt;b&gt;x</p>' );
+
+		FormSettings::showKey();
 	}
 
 	public function test_unsaved_form_is_told_to_save_first(): void {
 		Functions\when( 'get_post' )->justReturn( null );
 
-		$this->assertSame( 'Save the form to get its key and shortcode.', FormSettings::showShortcode( [] )['message'] );
+		$this->assertSame( 'Save the form to get its shortcode.', FormSettings::showShortcode( [] )['message'] );
 	}
 
 	public function test_current_key_is_empty_away_from_a_form(): void {

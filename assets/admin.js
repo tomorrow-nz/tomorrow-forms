@@ -5,6 +5,8 @@ const ITEM = '.af-merge-tags-item';
 const INPUT = '.acf-input';
 const TARGETS = 'textarea, input[type="text"]';
 const PICKER = '.af-picker-select';
+const COPY = '.af-copy';
+const COPIED_TIME = 1500;
 const PICKER_FORMAT = '.af-picker-format';
 
 /**
@@ -123,6 +125,25 @@ const onPickerChange = (event) => {
     }
 };
 
+/** The Copy button beside a form's shortcode */
+const onCopy = async (event) => {
+    const button = event.target.closest?.(COPY);
+
+    if (!button) {
+        return;
+    }
+
+    const label = button.textContent;
+
+    await navigator.clipboard.writeText(button.previousElementSibling.textContent);
+
+    button.textContent = button.dataset.copied;
+    setTimeout(() => {
+        button.textContent = label;
+    }, COPIED_TIME);
+};
+
+document.addEventListener('click', onCopy);
 document.addEventListener('change', onPickerChange);
 document.addEventListener('click', onClick);
 document.addEventListener('keydown', onKeydown);
