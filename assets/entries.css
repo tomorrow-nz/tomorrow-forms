@@ -3,7 +3,7 @@
 }
 
 .af-entry-unread th.check-column {
-    box-shadow: inset 4px 0 0 #2271b1;
+    box-shadow: inset 4px 0 0 var(--wp-admin-theme-color, #2271b1);
 }
 
 .af-entry-unread td,

@@ -34,6 +34,7 @@ final class EntriesExport {
 	public static function init(): void {
 		add_action( 'manage_posts_extra_tablenav', [ self::class, 'renderButton' ] );
 		add_action( 'load-edit.php', [ self::class, 'maybeExport' ] );
+		add_filter( 'post_row_actions', [ self::class, 'rowAction' ], 10, 2 );
 	}
 
 	/**
@@ -51,6 +52,37 @@ final class EntriesExport {
 			esc_attr__( 'Download the entries matching these filters for the chosen form', 'tomorrow-forms' ),
 			esc_html__( 'Export CSV', 'tomorrow-forms' )
 		);
+	}
+
+	/**
+	 * The address that downloads every entry of a form, or an empty string for someone who may not export.
+	 */
+	public static function url( string $form_key ): string {
+		if ( ! self::canExport() ) {
+			return '';
+		}
+
+		return add_query_arg(
+			[
+				self::BUTTON => self::FORMAT,
+				'_wpnonce'   => wp_create_nonce( self::BULK_NONCE ),
+			],
+			EntriesList::url( $form_key )
+		);
+	}
+
+	/**
+	 * Offer the export beside each form in the forms list.
+	 */
+	public static function rowAction( array $actions, object $post ): array {
+		$form_key = PostTypes::FORM === $post->post_type ? (string) get_post_meta( $post->ID, FormRepository::KEY_META, true ) : '';
+		$url      = '' === $form_key ? '' : self::url( $form_key );
+
+		if ( '' !== $url ) {
+			$actions[ self::BUTTON ] = sprintf( '<a href="%s">%s</a>', esc_url( $url ), esc_html__( 'Export entries', 'tomorrow-forms' ) );
+		}
+
+		return $actions;
 	}
 
 	public static function maybeExport(): void {

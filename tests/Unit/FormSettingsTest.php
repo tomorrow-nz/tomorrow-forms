@@ -10,6 +10,8 @@ use Tomorrow\Tests\TestCase;
 
 class FormSettingsTest extends TestCase {
 
+	private bool $mayExport = false;
+
 	protected function setUp(): void {
 		parent::setUp();
 		Functions\stubTranslationFunctions();
@@ -117,8 +119,21 @@ class FormSettingsTest extends TestCase {
 		Functions\when( 'admin_url' )->alias( fn( string $path ) => 'https://site.test/wp-admin/' . $path );
 		Functions\when( 'add_query_arg' )->alias( fn( array $args, string $url ) => $url . '?' . http_build_query( $args ) );
 
+		Functions\when( 'get_post_type_object' )->justReturn( (object) [ 'cap' => (object) [ 'edit_others_posts' => 'edit_others_pages' ] ] );
+		Functions\when( 'current_user_can' )->alias( fn( string $capability ) => $this->mayExport && 'edit_others_pages' === $capability );
+		Functions\when( 'wp_create_nonce' )->justReturn( 'abc123' );
+
+		$this->mayExport = false;
+
+		$this->assertStringNotContainsString( 'Export entries', FormSettings::linkEntries( [ 'instructions' => 'Intro.' ] )['instructions'] );
+
+		$this->mayExport = true;
+
 		$field = FormSettings::linkEntries( [ 'instructions' => 'Intro.' ] );
 
+		$this->assertStringContainsString( 'af_export=csv', $field['instructions'] );
+		$this->assertStringContainsString( '_wpnonce=abc123', $field['instructions'] );
+		$this->assertStringContainsString( 'Export entries as CSV</a>', $field['instructions'] );
 		$this->assertStringStartsWith( 'Intro. <a href="', $field['instructions'] );
 		$this->assertStringContainsString( 'post_type=af_entry', $field['instructions'] );
 		$this->assertStringContainsString( 'entry_form=form_abc', $field['instructions'] );

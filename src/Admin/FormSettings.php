@@ -146,6 +146,12 @@ final class FormSettings {
 			esc_html__( 'View entries for this form', 'tomorrow-forms' )
 		);
 
+		$export = EntriesExport::url( $form_key );
+
+		if ( '' !== $export ) {
+			$field['instructions'] .= sprintf( ' · <a href="%s">%s</a>', esc_url( $export ), esc_html__( 'Export entries as CSV', 'tomorrow-forms' ) );
+		}
+
 		return $field;
 	}
 
