@@ -19,6 +19,7 @@ use Tomorrow\Forms\Forms;
 use Tomorrow\Forms\Renderer;
 use Tomorrow\Forms\Restrictions;
 use Tomorrow\Forms\SignedArgs;
+use Tomorrow\Forms\ValidationNotice;
 use Tomorrow\Tests\TestCase;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
@@ -72,6 +73,23 @@ class RendererTest extends TestCase {
 		$this->assertSame( 'bar', $form->getAttribute( 'data-validation' ) );
 		$this->assertSame( 'There is 1 problem with this form.', $form->getAttribute( 'data-problems-one' ) );
 		$this->assertSame( 'Please fix %d fields.', $form->getAttribute( 'data-problems-many' ) );
+	}
+
+	public function test_a_forms_own_validation_settings_beat_the_sites(): void {
+		$this->options = [ 'af_validation_display' => 'bar', 'af_validation_message_one' => 'Site says one.' ];
+
+		$own = ValidationNotice::attributes( Form::fromArray( [
+			'key'        => self::FORM_KEY,
+			'validation' => [ 'display' => 'toast', 'one' => '', 'many' => 'Fix %d things.' ],
+		] ) );
+
+		$this->assertSame( 'toast', $own['data-validation'] );
+		$this->assertSame( 'Site says one.', $own['data-problems-one'] );
+		$this->assertSame( 'Fix %d things.', $own['data-problems-many'] );
+
+		$inherited = ValidationNotice::attributes( Form::fromArray( [ 'key' => self::FORM_KEY, 'validation' => [ 'display' => '' ] ] ) );
+
+		$this->assertSame( 'bar', $inherited['data-validation'] );
 	}
 
 	public function test_unknown_form_renders_nothing(): void {

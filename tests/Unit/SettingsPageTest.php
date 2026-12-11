@@ -66,6 +66,20 @@ class SettingsPageTest extends TestCase {
 		$this->assertSame( 'toast', $group['fields'][1]['default_value'] );
 	}
 
+	public function test_a_form_gets_its_own_validation_fields_at_the_end_of_its_first_tab(): void {
+		$group = ValidationNotice::addFormFields( [ 'fields' => [
+			[ 'key' => 'tab_one', 'type' => 'tab' ],
+			[ 'key' => 'field_a', 'type' => 'text' ],
+			[ 'key' => 'tab_two', 'type' => 'tab' ],
+		] ] );
+
+		$this->assertSame(
+			[ 'tab_one', 'field_a', 'field_form_validation_display', 'field_form_validation_message_one', 'field_form_validation_message_many', 'tab_two' ],
+			array_column( $group['fields'], 'key' )
+		);
+		$this->assertSame( [ '', 'toast', 'bar' ], array_keys( $group['fields'][2]['choices'] ) );
+	}
+
 	public function test_url_points_at_the_settings_screen(): void {
 		Functions\when( 'admin_url' )->alias( fn( string $path ) => 'https://example.test/wp-admin/' . $path );
 

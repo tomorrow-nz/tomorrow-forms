@@ -251,7 +251,7 @@ final class Renderer {
 		];
 
 		$attributes['data-error-message'] = __( 'Something went wrong. Please try again.', 'tomorrow-forms' );
-		$attributes                       = [ ...$attributes, ...ValidationNotice::attributes() ];
+		$attributes                       = [ ...$attributes, ...ValidationNotice::attributes( $form ) ];
 
 		if ( '' !== $nonce ) {
 			$attributes['data-nonce'] = $nonce;
