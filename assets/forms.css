@@ -250,6 +250,39 @@
 	opacity: 0.6;
 }
 
+/* Repeater rows */
+:where(.af-form) .af-row {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+:where(.af-form) .af-row-fields {
+	flex: 1;
+	min-width: 0;
+}
+
+:where(.af-form) .af-row-fields::after {
+	content: "";
+	display: block;
+	clear: both;
+}
+
+:where(.af-form) .af-row-remove {
+	margin-top: var(--af-field-padding, 16px);
+	padding: 0 8px;
+	font-size: 20px;
+	line-height: 1.4;
+	background: none;
+	border: 0;
+	cursor: pointer;
+}
+
+:where(.af-form) :where(.af-row-remove, .af-row-add):disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
 /* Multi-page steps */
 :where(.af-page-wrap) {
 	clear: both;
@@ -270,6 +303,7 @@
 	font: inherit;
 	gap: 8px;
 	padding: 4px 0;
+	text-align: left;
 }
 
 :where(.af-page-button:disabled) {
@@ -284,6 +318,7 @@
 :where(.af-page-button .index) {
 	border: 1px solid;
 	border-radius: 999px;
+	flex-shrink: 0;
 	font-size: 0.75em;
 	line-height: 1.75em;
 	min-width: 1.75em;

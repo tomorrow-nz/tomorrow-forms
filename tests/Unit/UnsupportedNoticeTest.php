@@ -10,7 +10,7 @@ class UnsupportedNoticeTest extends TestCase {
 
 	const FIELDS = [
 		[ 'key' => 'field_name', 'name' => 'name', 'label' => 'Name', 'type' => 'text' ],
-		[ 'key' => 'field_rows', 'name' => 'rows', 'label' => 'Rows <b>', 'type' => 'repeater' ],
+		[ 'key' => 'field_rows', 'name' => 'rows', 'label' => 'Rows <b>', 'type' => 'flexible_content' ],
 		[ 'key' => 'field_consent', 'name' => 'consent', 'label' => 'Consent', 'type' => 'gallery', 'required' => 1 ],
 	];
 
@@ -33,7 +33,7 @@ class UnsupportedNoticeTest extends TestCase {
 		$notice = $this->notice( 'af_form' );
 
 		$this->assertStringContainsString( 'notice-error', $notice );
-		$this->assertStringContainsString( '<li>Rows &lt;b&gt; (field_rows, repeater)</li>', $notice );
+		$this->assertStringContainsString( '<li>Rows &lt;b&gt; (field_rows, flexible_content)</li>', $notice );
 		$this->assertStringContainsString( 'Consent (field_consent, gallery)', $notice );
 		$this->assertStringNotContainsString( 'field_name', $notice );
 	}

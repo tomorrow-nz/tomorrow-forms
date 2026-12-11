@@ -15,7 +15,7 @@ class FormRepositoryTest extends TestCase {
 		[ 'key' => 'field_name', 'name' => 'name', 'type' => 'text' ],
 		[ 'key' => 'field_email', 'name' => 'email', 'type' => 'email' ],
 		[ 'key' => 'field_intro', 'name' => 'intro', 'type' => 'message' ],
-		[ 'key' => 'field_rows', 'name' => 'rows', 'type' => 'repeater' ],
+		[ 'key' => 'field_rows', 'name' => 'rows', 'type' => 'flexible_content' ],
 		[ 'key' => 'field_map', 'name' => 'map', 'type' => 'google_map' ],
 	];
 

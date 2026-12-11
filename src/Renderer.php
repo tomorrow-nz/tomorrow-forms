@@ -309,7 +309,7 @@ final class Renderer {
 		$context = FieldView::context( $field, self::instructionPlacement( $field, $legacy, $args ), $id_suffix );
 
 		$context['wrapper']    = self::wrapperAttributes( $field, $form, $args, $page );
-		$context['sub_fields'] = self::subFields( $field, $form, $args, $id_suffix );
+		$context += self::nested( $field, $form, $args, $id_suffix );
 		$context['form']    = $legacy;
 		$context['args']    = $args;
 
@@ -320,14 +320,27 @@ final class Renderer {
 		Hooks::fieldAction( 'af/field/after_field', $field, $field, $legacy, $args );
 	}
 
-	private static function subFields( array $field, Form $form, array $args, string $id_suffix ): string {
-		if ( FieldType::Group->value !== $field['type'] ) {
-			return '';
-		}
+	/**
+	 * The rendered sub-fields a group or repeater template prints.
+	 */
+	private static function nested( array $field, Form $form, array $args, string $id_suffix ): array {
+		$print = fn ( array $sub_fields ): string => self::subFields( $sub_fields, $form, $args, $id_suffix );
 
+		return match ( FieldType::tryFrom( (string) $field['type'] ) ) {
+			FieldType::Group    => [ 'sub_fields' => $print( Groups::subFields( $field ) ) ],
+			FieldType::Repeater => [
+				'repeater'  => Repeaters::view( $field ),
+				'rows'      => array_map( $print, Repeaters::rows( $field ) ),
+				'blank_row' => $print( Repeaters::blank( $field ) ),
+			],
+			default             => [],
+		};
+	}
+
+	private static function subFields( array $sub_fields, Form $form, array $args, string $id_suffix ): string {
 		ob_start();
 
-		foreach ( Rows::mark( Groups::subFields( $field ) ) as $sub_field ) {
+		foreach ( Rows::mark( $sub_fields ) as $sub_field ) {
 			self::field( $sub_field, $form, $args, $id_suffix, [], null );
 		}
 

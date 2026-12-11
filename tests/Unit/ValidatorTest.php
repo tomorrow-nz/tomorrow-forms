@@ -68,6 +68,29 @@ class ValidatorTest extends TestCase {
 		$this->assertSame( [], $submission->errors );
 	}
 
+	public function test_repeater_rows_are_validated_one_by_one(): void {
+		$this->acfRejects = [ 'field_info' => 'Too long' ];
+
+		$sub_fields = [
+			[ 'key' => 'field_header', 'name' => 'header', 'label' => 'Header', 'type' => 'text', 'required' => 1 ],
+			[ 'key' => 'field_info', 'name' => 'info', 'label' => 'Info', 'type' => 'textarea' ],
+		];
+		$rows       = [ [ 'field_header' => 'A', 'field_info' => '' ], [ 'field_header' => '', 'field_info' => 'x' ] ];
+
+		$submission = self::submission( [
+			self::field( 'field_dates', 'repeater', $rows, [ 'sub_fields' => $sub_fields ] ),
+			self::field( 'field_more', 'repeater', [], [ 'sub_fields' => $sub_fields, 'required' => 1, 'label' => 'More' ] ),
+		] );
+
+		Validator::validate( $submission );
+
+		$this->assertSame(
+			[ 'field_dates/1/field_header' => 'Header is required', 'field_more' => 'More is required', 'field_dates/0/field_info' => 'Too long', 'field_dates/1/field_info' => 'Too long' ],
+			$submission->fieldErrors
+		);
+		$this->assertSame( [], $submission->errors );
+	}
+
 	public function test_required_fields_are_enforced_on_the_server(): void {
 		$submission = self::submission( [
 			self::field( 'field_name', 'text', '', [ 'required' => 1 ] ),

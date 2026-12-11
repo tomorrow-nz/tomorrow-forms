@@ -70,7 +70,7 @@ tomorrow_form( 'form_contact', [ 'submit_text' => 'Send' ] );
 [tomorrow_form form="form_contact"]
 ```
 
-Supported field types: text, textarea, number, range, email, url, password, select, checkbox, radio, button group, true/false, date picker, file, image, group and message.
+Supported field types: text, textarea, number, range, email, url, password, select, checkbox, radio, button group, true/false, date picker, file, image, group, repeater and message.
 
 ### Multi-page forms
 
@@ -89,6 +89,10 @@ add_filter( 'af/field/calculate_value/name=total', fn ( $value ) => '$' . ( 25 *
 Each update fires `af:calculated` with `detail.key`, `detail.name` and `detail.value`. Dispatch `af:calculate` on the form to refresh after changing a value in script.
 
 A theme can override any template by adding a file with the same name under its own `views/forms/` directory.
+
+### Repeaters
+
+A repeater shows its rows with a remove button each and an add button, held to the field's minimum and maximum. Sub-fields can be any supported type except file, image, page, calculated and password, and conditional logic works within a row. The form fires `af:rows-changed` with `detail.repeater` when a row is added or removed.
 
 ### Editing posts and users
 

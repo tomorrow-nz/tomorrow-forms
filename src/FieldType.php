@@ -30,6 +30,9 @@ enum FieldType: string {
 	case Page        = 'page';
 	case Calculated  = 'calculated';
 	case Group       = 'group';
+	case Repeater    = 'repeater';
+
+	const NESTING = [ self::Group, self::Repeater ];
 
 	const UPLOADS = [ self::File, self::Image ];
 
@@ -41,6 +44,10 @@ enum FieldType: string {
 
 	public static function isUpload( mixed $type ): bool {
 		return in_array( self::tryFrom( (string) $type ), self::UPLOADS, true );
+	}
+
+	public static function nests( mixed $type ): bool {
+		return in_array( self::tryFrom( (string) $type ), self::NESTING, true );
 	}
 
 	public function takesInput(): bool {

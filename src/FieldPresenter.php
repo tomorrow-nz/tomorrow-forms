@@ -29,6 +29,7 @@ final class FieldPresenter {
 			FieldType::Textarea->value   => self::multiline( $field, $value ),
 			FieldType::Calculated->value => wp_kses_post( self::text( $value ) ),
 			FieldType::Group->value      => self::group( $field, $value ),
+			FieldType::Repeater->value   => self::rows( $field, $value ),
 			default                      => esc_html( self::text( $value ) ),
 		};
 
@@ -58,6 +59,12 @@ final class FieldPresenter {
 		);
 
 		return self::table( $fields );
+	}
+
+	private static function rows( array $field, mixed $value ): string {
+		$rows = array_filter( is_array( $value ) ? $value : [], 'is_array' );
+
+		return implode( '', array_map( fn ( array $row ): string => self::group( $field, $row ), $rows ) );
 	}
 
 	private static function isSecret( array $field ): bool {

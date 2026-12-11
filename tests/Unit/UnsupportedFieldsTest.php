@@ -10,7 +10,7 @@ class UnsupportedFieldsTest extends TestCase {
 
 	const FIELDS = [
 		[ 'key' => 'field_name', 'name' => 'name', 'label' => 'Name', 'type' => 'text', 'required' => 1 ],
-		[ 'key' => 'field_rows', 'name' => 'rows', 'label' => 'Rows', 'type' => 'repeater' ],
+		[ 'key' => 'field_rows', 'name' => 'rows', 'label' => 'Rows', 'type' => 'flexible_content' ],
 		[ 'key' => 'field_consent', 'name' => 'consent', 'label' => 'Consent', 'type' => 'gallery', 'required' => 1 ],
 	];
 
@@ -24,7 +24,7 @@ class UnsupportedFieldsTest extends TestCase {
 		$unsupported = UnsupportedFields::in( self::FIELDS );
 
 		$this->assertSame( [ 'field_rows', 'field_consent' ], array_column( $unsupported, 'key' ) );
-		$this->assertSame( 'Rows (field_rows, repeater)', UnsupportedFields::describe( $unsupported[0] ) );
+		$this->assertSame( 'Rows (field_rows, flexible_content)', UnsupportedFields::describe( $unsupported[0] ) );
 	}
 
 	public function test_an_optional_unsupported_field_leaves_the_form_open(): void {

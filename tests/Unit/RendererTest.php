@@ -314,7 +314,7 @@ class RendererTest extends TestCase {
 	}
 
 	public function test_unsupported_types_are_skipped_with_a_note_for_editors_only(): void {
-		$this->fields = [ $this->field( [ 'type' => 'repeater' ] ) ];
+		$this->fields = [ $this->field( [ 'type' => 'flexible_content' ] ) ];
 
 		$html = Renderer::render( self::FORM_KEY );
 
@@ -324,7 +324,7 @@ class RendererTest extends TestCase {
 
 		$html = Renderer::render( self::FORM_KEY );
 
-		$this->assertStringContainsString( '<!-- Form field "name" was skipped: the "repeater" field type is not supported. -->', $html );
+		$this->assertStringContainsString( '<!-- Form field "name" was skipped: the "flexible_content" field type is not supported. -->', $html );
 		$this->assertCount( 0, $this->query( $html, '//div[@data-key="field_name"]' ) );
 	}
 

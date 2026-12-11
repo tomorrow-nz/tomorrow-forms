@@ -65,6 +65,7 @@ final class SubmissionFactory {
 			FieldType::DatePicker => Conditions::storedDate( self::text( $posted ) ),
 			FieldType::Calculated => '',
 			FieldType::Group      => Groups::storable( $field, $posted ),
+			FieldType::Repeater   => Repeaters::storable( $field, $posted ),
 			default               => self::text( $posted ),
 		};
 	}

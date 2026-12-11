@@ -19,7 +19,7 @@ final class GroupsTest extends TestCase {
 	public function test_sub_fields_that_cannot_be_shown_are_reported_at_any_depth(): void {
 		$group = $this->group();
 
-		$group['sub_fields'][] = [ 'key' => 'field_inner', 'name' => 'inner', 'type' => 'group', 'sub_fields' => [ [ 'key' => 'field_rows', 'name' => 'rows', 'type' => 'repeater' ] ] ];
+		$group['sub_fields'][] = [ 'key' => 'field_inner', 'name' => 'inner', 'type' => 'group', 'sub_fields' => [ [ 'key' => 'field_rows', 'name' => 'rows', 'type' => 'flexible_content' ] ] ];
 
 		$this->assertSame( [ 'field_file', 'field_rows' ], array_column( Groups::unsupported( $group ), 'key' ) );
 	}

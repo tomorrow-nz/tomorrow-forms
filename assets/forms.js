@@ -35,7 +35,26 @@ const CALCULATE_DELAY = 150;
  * Field values as conditional logic compares them, the same shapes SubmissionFactory::storable() gives the server
  */
 
-const fieldByKey = (form, key) => form.querySelector(`${FIELD}[data-key="${CSS.escape(key)}"]`);
+const ROW = '.af-row';
+const REPEATER = '.af-repeater';
+
+const rowsOf = (repeater) => [...repeater.querySelectorAll(':scope > .af-rows > .af-row')];
+
+/** Find a field by key, or by the repeater/row/sub-field address the server gives the error of a field in a repeater row */
+const fieldByKey = (form, key) => {
+    const [first, ...rest] = String(key).split('/');
+    let field = form.querySelector(`${FIELD}[data-key="${CSS.escape(first)}"]`);
+
+    while (field && rest.length) {
+        const row = rowsOf(field.querySelector(REPEATER) ?? field)[Number(rest.shift())];
+
+        field = row?.querySelector(`${FIELD}[data-key="${CSS.escape(rest.shift() ?? '')}"]`) ?? null;
+    }
+
+    return field;
+};
+
+const ownError = (field) => field.querySelector(`:scope > ${FIELD_ERROR}`) ?? field.querySelector(FIELD_ERROR);
 
 const fieldInputs = (field) =>
     [...field.querySelectorAll('input, select, textarea')].filter((input) => input.type !== 'hidden');
@@ -233,13 +252,30 @@ const setFieldVisible = (field, visible) => {
 
     field.classList.toggle(HIDDEN_BY_LOGIC, !visible);
     field.querySelectorAll(CONTROLS).forEach((control) => {
-        control.disabled = !visible;
+        control.disabled = Boolean(control.closest(`.${HIDDEN_BY_LOGIC}`));
     });
     syncHidden(field);
 };
 
+// A sub-field in a repeater row answers to the other fields of its own row.
+const conditionScopes = (form) => {
+    const scopes = new Map();
+
+    form.querySelectorAll(FIELD).forEach((field) => {
+        const scope = field.closest(ROW) ?? form;
+
+        scopes.set(scope, [...(scopes.get(scope) ?? []), field]);
+    });
+
+    return [...scopes.values()];
+};
+
 const applyConditions = (form) => {
-    const fields = [...form.querySelectorAll(FIELD)];
+    conditionScopes(form).forEach(applyScope);
+    form.querySelectorAll(REPEATER).forEach(syncRepeater);
+};
+
+const applyScope = (fields) => {
     const logic = fields.map((field) => ({
         key: field.dataset.key,
         type: field.dataset.type,
@@ -258,7 +294,7 @@ const applyConditions = (form) => {
  */
 
 const clearFieldError = (field) => {
-    const error = field.querySelector(FIELD_ERROR);
+    const error = ownError(field);
 
     field.classList.remove(...INVALID_CLASSES);
     fieldInputs(field).forEach((input) => input.removeAttribute('aria-invalid'));
@@ -275,7 +311,7 @@ const clearErrors = (form) => {
 };
 
 const showFieldError = (field, message) => {
-    const error = field.querySelector(FIELD_ERROR);
+    const error = ownError(field);
 
     field.classList.add(...INVALID_CLASSES);
     fieldInputs(field).forEach((input) => input.setAttribute('aria-invalid', 'true'));
@@ -774,6 +810,57 @@ const markSelected = (field) => {
     });
 };
 
+/**
+ * Repeater rows: add a copy of the blank row the server printed, remove, and hold the buttons to the row limits
+ */
+
+const syncRepeater = (repeater) => {
+    const rows = rowsOf(repeater);
+    const max = Number(repeater.dataset.max) || Infinity;
+    const min = Number(repeater.dataset.min) || 0;
+
+    repeater.querySelector(':scope > .af-row-add').disabled = rows.length >= max;
+    rows.forEach((row) => {
+        row.querySelector(':scope > .af-row-remove').disabled = rows.length <= min;
+    });
+};
+
+const addRow = (form, repeater) => {
+    const next = Number(repeater.dataset.next ?? rowsOf(repeater).length);
+    const holder = document.createElement('div');
+
+    holder.innerHTML = repeater.dataset.row.replaceAll(repeater.dataset.placeholder, `row-${next}`);
+    repeater.dataset.next = String(next + 1);
+    repeater.querySelector(':scope > .af-rows').append(...holder.children);
+
+    applyConditions(form);
+    loadDatePickers(form).catch(() => {});
+    fieldInputs(rowsOf(repeater).at(-1))[0]?.focus();
+};
+
+const removeRow = (form, repeater, row) => {
+    row.remove();
+    applyConditions(form);
+    repeater.querySelector(':scope > .af-row-add').focus();
+};
+
+const onRepeaterClick = (form, event) => {
+    const button = event.target.closest?.('.af-row-add, .af-row-remove');
+    const repeater = button?.closest(REPEATER);
+
+    if (!repeater || button.disabled) {
+        return;
+    }
+
+    if (button.classList.contains('af-row-add')) {
+        addRow(form, repeater);
+    } else {
+        removeRow(form, repeater, button.closest(ROW));
+    }
+
+    form.dispatchEvent(new CustomEvent('af:rows-changed', { bubbles: true, detail: { repeater } }));
+};
+
 const onInput = (form, event) => {
     const field = event.target.closest?.(FIELD);
 
@@ -827,6 +914,7 @@ const setupOnLoad = () => {
     delegate('change', calculateSoon);
     delegate('af:calculate', calculateSoon);
     delegate('click', onPageClick);
+    delegate('click', onRepeaterClick);
     delegate('submit', submit);
 
     if (document.readyState === 'loading') {

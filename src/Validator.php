@@ -15,6 +15,8 @@ final class Validator {
 
 	const INPUT_PREFIX = 'acf';
 
+	const ERROR_KEY = '_error_key';
+
 	const INPUT_NAME = '/^acf\[(field_[^\]]+)\]/';
 
 	const STORED_DATE = '/^(\d{4})(\d{2})(\d{2})$/';
@@ -56,15 +58,32 @@ final class Validator {
 	/**
 	 * The submitted fields with each group followed by the sub-fields it shows, which are validated as fields of their own.
 	 */
-	private static function flat( array $fields ): array {
+	private static function flat( array $fields, string $scope = '' ): array {
 		$flat = [];
 
 		foreach ( $fields as $field ) {
-			$flat[] = $field;
+			$flat[] = [ self::ERROR_KEY => $scope . $field['key'] ] + $field;
 
 			if ( FieldType::Group->value === $field['type'] ) {
-				array_push( $flat, ...self::flat( Groups::submitted( $field ) ) );
+				array_push( $flat, ...self::flat( Groups::submitted( $field ), $scope ) );
 			}
+
+			if ( FieldType::Repeater->value === $field['type'] ) {
+				array_push( $flat, ...self::rows( $field, $scope ) );
+			}
+		}
+
+		return $flat;
+	}
+
+	/**
+	 * A sub-field in a row is addressed as repeater/row/sub-field, which is how the browser finds it again.
+	 */
+	private static function rows( array $repeater, string $scope ): array {
+		$flat = [];
+
+		foreach ( Repeaters::submitted( $repeater ) as $index => $row ) {
+			array_push( $flat, ...self::flat( $row, "{$scope}{$repeater['key']}/{$index}/" ) );
 		}
 
 		return $flat;
@@ -74,12 +93,12 @@ final class Validator {
 		$message = self::ownError( $field, $upload );
 
 		if ( null !== $message ) {
-			$submission->addFieldError( $field['key'], $message );
+			$submission->addFieldError( $field[ self::ERROR_KEY ], $message );
 
 			return;
 		}
 
-		if ( FieldType::isUpload( $field['type'] ) ) {
+		if ( FieldType::isUpload( $field['type'] ) || FieldType::Repeater->value === $field['type'] ) {
 			return;
 		}
 
@@ -88,7 +107,7 @@ final class Validator {
 			'required' => 0,
 		];
 
-		acf_validate_value( $field['_input'], $field, self::inputName( $field['key'] ) );
+		acf_validate_value( $field['_input'], $field, self::inputNameOf( $field ) );
 	}
 
 	private static function ownError( array $field, ?array $upload ): ?string {
@@ -100,7 +119,11 @@ final class Validator {
 			return empty( $field['required'] ) ? null : self::requiredMessage( $field );
 		}
 
-		return self::choiceError( $field ) ?? self::dateError( $field ) ?? self::rangeError( $field );
+		return self::choiceError( $field ) ?? self::dateError( $field ) ?? self::rangeError( $field ) ?? self::rowsError( $field );
+	}
+
+	private static function rowsError( array $field ): ?string {
+		return FieldType::Repeater->value === $field['type'] ? Repeaters::violation( $field ) : null;
 	}
 
 	private static function isBlank( array $field ): bool {
@@ -185,19 +208,23 @@ final class Validator {
 		return abs( $steps - round( $steps ) ) < self::STEP_TOLERANCE;
 	}
 
-	private static function inputName( string $field_key ): string {
-		return self::INPUT_PREFIX . "[{$field_key}]";
+	private static function inputNameOf( array $field ): string {
+		return $field[ Groups::INPUT_NAME ] ?? self::INPUT_PREFIX . "[{$field['key']}]";
 	}
 
 	/**
 	 * ACF keys its errors by input name; anything not tied to a submitted field becomes a form-level error.
 	 */
 	private static function collectAcfErrors( Submission $submission ): void {
+		$fields = self::flat( $submission->fields );
+		$known  = array_combine( array_map( self::inputNameOf( ... ), $fields ), array_column( $fields, self::ERROR_KEY ) );
+
 		foreach ( acf_get_validation_errors() ?: [] as $error ) {
 			$message   = self::plain( $error['message'] ?? '' );
-			$field_key = self::fieldKey( (string) ( $error['input'] ?? '' ) );
+			$input     = (string) ( $error['input'] ?? '' );
+			$field_key = $known[ $input ] ?? self::fieldKey( $input );
 
-			if ( null === $field_key || ! in_array( $field_key, array_column( self::flat( $submission->fields ), 'key' ), true ) ) {
+			if ( null === $field_key || ! in_array( $field_key, $known, true ) ) {
 				$submission->addError( $message );
 
 				continue;

@@ -139,7 +139,7 @@ final class FieldView {
 	}
 
 	private static function isGrouped( FieldType $type ): bool {
-		return in_array( $type, [ FieldType::Checkbox, FieldType::Radio, FieldType::ButtonGroup, FieldType::Group ], true );
+		return in_array( $type, [ FieldType::Checkbox, FieldType::Radio, FieldType::ButtonGroup, ...FieldType::NESTING ], true );
 	}
 
 	/**
@@ -151,7 +151,7 @@ final class FieldView {
 		}
 
 		return Attributes::clean( [
-			'role'             => in_array( $type, [ FieldType::Checkbox, FieldType::Group ], true ) ? 'group' : 'radiogroup',
+			'role'             => in_array( $type, [ FieldType::Checkbox, ...FieldType::NESTING ], true ) ? 'group' : 'radiogroup',
 			'aria-labelledby'  => $label_id,
 			'aria-describedby' => $described_by,
 		] );
@@ -317,7 +317,7 @@ final class FieldView {
 			return self::options( self::withEmptyOption( $field, $choices ), $values );
 		}
 
-		if ( ! self::isGrouped( $type ) || FieldType::Group === $type ) {
+		if ( ! self::isGrouped( $type ) || in_array( $type, FieldType::NESTING, true ) ) {
 			return [];
 		}
 

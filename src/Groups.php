@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The sub-fields of an ACF group field: which can be shown, what they post as and the values they carry.
+ * The sub-fields of an ACF group field or of one repeater row: which can be shown, what they post as and the values they carry.
  */
 final class Groups {
 
@@ -48,7 +48,7 @@ final class Groups {
 				$unsupported[] = $field;
 			}
 
-			if ( FieldType::Group->value === $field['type'] ) {
+			if ( FieldType::nests( $field['type'] ) ) {
 				array_push( $unsupported, ...self::unsupported( $field ) );
 			}
 		}

@@ -16,7 +16,7 @@ class FieldResolverTest extends TestCase {
 		[ 'key' => 'field_staff', 'name' => 'staff_notes', 'type' => 'textarea' ],
 		[ 'key' => 'field_region', 'name' => 'region', 'type' => 'select', 'choices' => [ 'north' => 'North', 'south' => 'South' ] ],
 		[ 'key' => 'field_intro', 'name' => 'intro', 'type' => 'message' ],
-		[ 'key' => 'field_rows', 'name' => 'rows', 'type' => 'repeater', 'required' => 1 ],
+		[ 'key' => 'field_rows', 'name' => 'rows', 'type' => 'flexible_content', 'required' => 1 ],
 		[ 'key' => 'field_secret', 'name' => 'secret', 'type' => 'password' ],
 	];
 

@@ -15,7 +15,7 @@ class PagesTest extends TestCase {
 		[ 'key' => 'field_name', 'name' => 'name', 'type' => 'text' ],
 		[ 'key' => 'field_total', 'name' => 'total', 'type' => 'calculated' ],
 		[ 'key' => 'field_page_empty', 'name' => '', 'type' => 'page', 'label' => 'Nothing' ],
-		[ 'key' => 'field_rows', 'name' => 'rows', 'type' => 'repeater' ],
+		[ 'key' => 'field_rows', 'name' => 'rows', 'type' => 'flexible_content' ],
 		[ 'key' => 'field_page_b', 'name' => '', 'type' => 'page', 'label' => 'Contact', 'previous_text' => 'Ignored' ],
 		[ 'key' => 'field_email', 'name' => 'email', 'type' => 'email' ],
 	];

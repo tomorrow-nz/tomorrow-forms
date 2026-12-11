@@ -22,7 +22,7 @@ class EditingChoicesTest extends TestCase {
 		] );
 		Functions\when( 'acf_get_fields' )->justReturn( [
 			[ 'key' => 'field_title', 'label' => 'Title', 'name' => 'title', 'type' => 'text' ],
-			[ 'key' => 'field_rows', 'label' => 'Rows', 'name' => 'rows', 'type' => 'repeater' ],
+			[ 'key' => 'field_rows', 'label' => 'Rows', 'name' => 'rows', 'type' => 'flexible_content' ],
 		] );
 	}
 
