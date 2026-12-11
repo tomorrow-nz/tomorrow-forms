@@ -2,6 +2,8 @@
 
 namespace Tomorrow\Forms;
 
+use Tomorrow\Forms\Preview\Preview;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -40,6 +42,10 @@ final class SubmissionPipeline {
 		Validator::validate( $submission, $uploads );
 
 		if ( $submission->failed() ) {
+			return $submission;
+		}
+
+		if ( Preview::isPreview( $submission ) ) {
 			return $submission;
 		}
 
