@@ -92,7 +92,7 @@ A theme can override any template by adding a file with the same name under its 
 
 ### Validation messages
 
-Each field shows its own error, the first one takes focus, and an alert region tells a screen reader how many fields need fixing. On a form's Validation tab, choose whether that count is also shown as a toast (the default) or as a notification bar above the form that links to each field, and change its wording.
+Each field shows its own error, the first one takes focus, and an alert region tells a screen reader how many fields need fixing. On a form's Validation tab, choose whether that count is also shown as a toast (the default), as a notification bar above the form that links to each field, or both, and change its wording; `{count}` in the message becomes the number.
 
 A required field says "<Label> is required" unless the field's Validation tab in ACF gives it a Required message.
 

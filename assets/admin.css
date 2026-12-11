@@ -106,3 +106,12 @@
 .acf-field[data-key="field_form_integrations_recaptcha"] > .acf-label label::before {
     background-image: url("images/recaptcha.png");
 }
+
+.af-hint {
+    width: 16px;
+    height: 16px;
+    color: #8c8f94;
+    font-size: 16px;
+    vertical-align: text-bottom;
+    cursor: help;
+}

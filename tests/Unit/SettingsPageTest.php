@@ -14,6 +14,7 @@ class SettingsPageTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		Functions\stubTranslationFunctions();
+		Functions\stubEscapeFunctions();
 	}
 
 	public function test_page_sits_under_forms_for_administrators(): void {
@@ -79,7 +80,10 @@ class SettingsPageTest extends TestCase {
 			[ 'tab_one', 'field_a', 'field_form_validation_tab', 'field_form_validation_display', 'field_form_validation_message_one', 'field_form_validation_message_many', 'tab_two' ],
 			array_column( $group['fields'], 'key' )
 		);
-		$this->assertSame( [ 'toast', 'bar' ], array_keys( $group['fields'][3]['choices'] ) );
+		$this->assertSame( [ 'toast', 'bar', 'both' ], array_keys( $group['fields'][3]['choices'] ) );
+		$this->assertSame( '', $group['fields'][5]['instructions'] ?? '' );
+		$this->assertStringContainsString( 'title="{count} becomes', ValidationNotice::hint( 'Label', $group['fields'][5] ) );
+		$this->assertSame( 'Label', ValidationNotice::hint( 'Label', [ 'key' => 'field_other' ] ) );
 	}
 
 	public function test_url_points_at_the_settings_screen(): void {

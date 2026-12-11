@@ -59,15 +59,16 @@ class RendererTest extends TestCase {
 
 		$this->assertSame( 'toast', $form->getAttribute( 'data-validation' ) );
 		$this->assertSame( 'There is 1 problem with this form.', $form->getAttribute( 'data-problems-one' ) );
+		$this->assertSame( 'There are {count} problems with this form.', $form->getAttribute( 'data-problems-many' ) );
 
 		$own = ValidationNotice::attributes( Form::fromArray( [
 			'key'        => self::FORM_KEY,
-			'validation' => [ 'display' => 'bar', 'one' => '', 'many' => ' Fix %d things. ' ],
+			'validation' => [ 'display' => 'bar', 'one' => '', 'many' => ' Fix {count} things. ' ],
 		] ) );
 
 		$this->assertSame( 'bar', $own['data-validation'] );
 		$this->assertSame( 'There is 1 problem with this form.', $own['data-problems-one'] );
-		$this->assertSame( 'Fix %d things.', $own['data-problems-many'] );
+		$this->assertSame( 'Fix {count} things.', $own['data-problems-many'] );
 	}
 
 	public function test_unknown_form_renders_nothing(): void {

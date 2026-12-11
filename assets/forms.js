@@ -10,6 +10,8 @@ const FORM_ERROR_CLASSES = ['af-form-error', 'acf-notice', '-error'];
 const SUMMARY_CLASS = 'af-error-summary';
 const HIDDEN_SUMMARY_CLASS = 'af-error-count';
 const VALIDATION_BAR = 'bar';
+const VALIDATION_TOAST = 'toast';
+const COUNT_TAG = '{count}';
 const TOAST_CLASS = 'af-toast';
 const TOAST_TIME = 6000;
 const SUBMITTING_CLASS = 'af-submitting';
@@ -335,10 +337,12 @@ const invalidFields = (form) => [...form.querySelectorAll(`${FIELD}.${INVALID_CL
 const problemSentence = (form, count) => {
     const sentence = count === 1 ? form.dataset.problemsOne : form.dataset.problemsMany;
 
-    return (sentence ?? '').replace('%d', String(count));
+    return (sentence ?? '').replace(COUNT_TAG, String(count));
 };
 
-const usesBar = (form) => form.dataset.validation === VALIDATION_BAR;
+const usesBar = (form) => form.dataset.validation !== VALIDATION_TOAST;
+
+const usesToast = (form) => form.dataset.validation !== VALIDATION_BAR;
 
 const summaryItem = (field) => {
     const item = document.createElement('li');
@@ -456,7 +460,7 @@ const showErrors = (form, errors) => {
 
     showFormErrors(form, formMessages);
 
-    if (!usesBar(form)) {
+    if (usesToast(form)) {
         showToast(form, problemSentence(form, invalidFields(form).length) || formMessages[0]);
     }
 

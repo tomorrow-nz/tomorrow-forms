@@ -13,4 +13,5 @@ enum ValidationDisplay: string {
 
 	case Toast = 'toast';
 	case Bar   = 'bar';
+	case Both  = 'both';
 }
