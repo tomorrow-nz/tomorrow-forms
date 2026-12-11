@@ -76,6 +76,11 @@
 	padding: 15px 12px;
 }
 
+:where(.af-form) .af-turnstile {
+	clear: both;
+	padding: 0 12px;
+}
+
 :where(.af-form) .hide-label .af-label {
 	display: none;
 }

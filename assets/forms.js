@@ -24,6 +24,8 @@ const DATE_TYPE = 'date_picker';
 const NATIVE_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const NUMERIC = /^\s*[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?\s*$/i;
 const RECAPTCHA_WIRED = 'tomorrowFormsRecaptcha';
+const TURNSTILE_WIRED = 'tomorrowFormsTurnstile';
+const CAPTCHA_MODULES = { recaptchaModule: RECAPTCHA_WIRED, turnstileModule: TURNSTILE_WIRED };
 const HIDDEN_BY_LOGIC = 'af-hidden-by-logic';
 const OFF_PAGE = 'af-off-page';
 const PAGE_STEPS = '.af-page-wrap';
@@ -795,7 +797,7 @@ const fail = (form, status, response) => {
 };
 
 /**
- * reCAPTCHA module, imported on demand for a protected form that reached the page after its script was enqueued
+ * Captcha modules (reCAPTCHA, Turnstile), imported on demand for a protected form that reached the page after its script was enqueued
  */
 
 const ownModule = (address) => {
@@ -819,19 +821,20 @@ const loadDatePickers = async (form) => {
     pickers.forEach(setupDatePicker);
 };
 
-const loadRecaptcha = async (form) => {
-    const address = form.dataset?.recaptchaModule;
-
-    if (!address || globalThis[RECAPTCHA_WIRED] || !ownModule(address)) {
+const loadCaptcha = async (address, wired) => {
+    if (!address || globalThis[wired] || !ownModule(address)) {
         return;
     }
 
     await import(ownModule(address));
 };
 
-// Integrations (reCAPTCHA) add to the form data here; a rejected promise fails the submission like a network error.
+const loadCaptchas = (form) =>
+    Promise.all(Object.entries(CAPTCHA_MODULES).map(([name, wired]) => loadCaptcha(form.dataset?.[name], wired)));
+
+// Integrations (reCAPTCHA, Turnstile) add to the form data here; a rejected promise fails the submission like a network error.
 const beforeSubmit = async (form, formData) => {
-    await loadRecaptcha(form);
+    await loadCaptchas(form);
 
     const pending = [];
     const waitUntil = (promise) => pending.push(Promise.resolve(promise));
@@ -1076,7 +1079,7 @@ export const setupForm = (form) => {
     applyConditions(form);
     setupPages(form);
     refreshCalculated(form);
-    loadRecaptcha(form).catch(() => {});
+    loadCaptchas(form).catch(() => {});
     loadDatePickers(form).catch(() => {});
 };
 
