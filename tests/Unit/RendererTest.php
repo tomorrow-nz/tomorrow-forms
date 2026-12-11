@@ -28,8 +28,6 @@ use Twig\Loader\FilesystemLoader;
 #[PreserveGlobalState( false )]
 class RendererTest extends TestCase {
 
-	private array $options = [];
-
 	const FORM_KEY = 'form_contact';
 
 	const PAGE_URL = 'https://example.test/contact/?a=1&b=2';
@@ -54,42 +52,22 @@ class RendererTest extends TestCase {
 		$this->stubWordPress();
 		$this->stubCollaborators();
 
-		Functions\when( 'get_field' )->alias( fn( string $name ) => $this->options[ $name ] ?? null );
 	}
 
-	public function test_the_form_says_how_a_failed_submit_is_announced(): void {
+	public function test_a_form_announces_failed_submits_with_a_toast_unless_it_says_otherwise(): void {
 		$form = $this->query( Renderer::render( self::FORM_KEY ), '//form' )->item( 0 );
 
 		$this->assertSame( 'toast', $form->getAttribute( 'data-validation' ) );
-		$this->assertSame( 'There are %d problems with this form.', $form->getAttribute( 'data-problems-many' ) );
-
-		$this->options = [
-			'af_validation_display'      => 'bar',
-			'af_validation_message_many' => ' Please fix %d fields. ',
-		];
-
-		$form = $this->query( Renderer::render( self::FORM_KEY ), '//form' )->item( 0 );
-
-		$this->assertSame( 'bar', $form->getAttribute( 'data-validation' ) );
 		$this->assertSame( 'There is 1 problem with this form.', $form->getAttribute( 'data-problems-one' ) );
-		$this->assertSame( 'Please fix %d fields.', $form->getAttribute( 'data-problems-many' ) );
-	}
-
-	public function test_a_forms_own_validation_settings_beat_the_sites(): void {
-		$this->options = [ 'af_validation_display' => 'bar', 'af_validation_message_one' => 'Site says one.' ];
 
 		$own = ValidationNotice::attributes( Form::fromArray( [
 			'key'        => self::FORM_KEY,
-			'validation' => [ 'display' => 'toast', 'one' => '', 'many' => 'Fix %d things.' ],
+			'validation' => [ 'display' => 'bar', 'one' => '', 'many' => ' Fix %d things. ' ],
 		] ) );
 
-		$this->assertSame( 'toast', $own['data-validation'] );
-		$this->assertSame( 'Site says one.', $own['data-problems-one'] );
+		$this->assertSame( 'bar', $own['data-validation'] );
+		$this->assertSame( 'There is 1 problem with this form.', $own['data-problems-one'] );
 		$this->assertSame( 'Fix %d things.', $own['data-problems-many'] );
-
-		$inherited = ValidationNotice::attributes( Form::fromArray( [ 'key' => self::FORM_KEY, 'validation' => [ 'display' => '' ] ] ) );
-
-		$this->assertSame( 'bar', $inherited['data-validation'] );
 	}
 
 	public function test_unknown_form_renders_nothing(): void {

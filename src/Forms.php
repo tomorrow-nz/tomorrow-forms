@@ -19,6 +19,7 @@ final class Forms {
 		PostTypes::class,
 		Acf\LocationRule::class,
 		Acf\HideFromAdmin::class,
+		Acf\RequiredMessage::class,
 		Acf\FieldTypes::class,
 		Restrictions::class,
 		Renderer::class,

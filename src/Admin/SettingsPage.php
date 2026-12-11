@@ -23,6 +23,8 @@ final class SettingsPage {
 
 	const FIELDS_FILTER = 'af/settings_fields';
 
+	const INTEGRATIONS_TAB = 'field_af_settings_integrations_tab';
+
 	public static function init(): void {
 		add_action( 'acf/init', [ self::class, 'register' ] );
 	}
@@ -54,7 +56,14 @@ final class SettingsPage {
 		return [
 			'key'                   => self::GROUP_KEY,
 			'title'                 => __( 'Form settings', 'tomorrow-forms' ),
-			'fields'                => [],
+			'fields'                => [
+				[
+					'key'       => self::INTEGRATIONS_TAB,
+					'label'     => __( 'Integrations', 'tomorrow-forms' ),
+					'type'      => 'tab',
+					'placement' => 'left',
+				],
+			],
 			'location'              => [
 				[
 					[

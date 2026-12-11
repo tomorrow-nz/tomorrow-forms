@@ -2,6 +2,8 @@
 
 namespace Tomorrow\Forms;
 
+use Tomorrow\Forms\Acf\RequiredMessage;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -101,6 +103,10 @@ final class Validator {
 	}
 
 	private static function requiredMessage( array $field ): string {
+		if ( '' !== RequiredMessage::of( $field ) ) {
+			return self::plain( RequiredMessage::of( $field ) );
+		}
+
 		return sprintf( __( '%s is required', 'tomorrow-forms' ), self::plain( $field['label'] ?? '' ) );
 	}
 

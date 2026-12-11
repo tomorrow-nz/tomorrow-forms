@@ -107,6 +107,18 @@ class ValidatorTest extends TestCase {
 		$this->assertSame( 'Label field_name is required', $submission->fieldErrors['field_name'] );
 	}
 
+	public function test_a_field_can_word_its_own_required_message(): void {
+		$submission = self::submission( [
+			self::field( 'field_name', 'text', '', [ 'required' => 1, 'required_message' => ' Tell us your <b>name</b>. ' ] ),
+			self::field( 'field_note', 'text', '', [ 'required' => 1, 'required_message' => '' ] ),
+		] );
+
+		Validator::validate( $submission );
+
+		$this->assertSame( 'Tell us your name.', $submission->fieldErrors['field_name'] );
+		$this->assertSame( 'Label field_note is required', $submission->fieldErrors['field_note'] );
+	}
+
 	public function test_a_required_file_is_satisfied_by_the_one_already_stored(): void {
 		$submission = self::submission( [ self::field( 'field_cv', 'file', 42, [ 'required' => 1 ] ) ] );
 

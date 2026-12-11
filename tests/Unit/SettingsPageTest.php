@@ -55,15 +55,17 @@ class SettingsPageTest extends TestCase {
 		SettingsPage::register();
 	}
 
-	public function test_validation_settings_lead_the_group(): void {
-		$group = ValidationNotice::addFields( [ 'fields' => [ [ 'key' => 'field_af_example' ] ] ] );
+	public function test_settings_open_on_an_integrations_tab(): void {
+		Functions\when( 'acf_add_options_sub_page' )->justReturn( [] );
 
-		$this->assertSame(
-			[ 'field_af_validation', 'field_af_validation_display', 'field_af_validation_message_one', 'field_af_validation_message_many', 'field_af_example' ],
-			array_column( $group['fields'], 'key' )
-		);
-		$this->assertSame( [ 'toast', 'bar' ], array_keys( $group['fields'][1]['choices'] ) );
-		$this->assertSame( 'toast', $group['fields'][1]['default_value'] );
+		Functions\expect( 'acf_add_local_field_group' )->once()->with( Mockery::on( function ( array $group ) {
+			$this->assertSame( [ 'tab' ], array_column( $group['fields'], 'type' ) );
+			$this->assertSame( 'Integrations', $group['fields'][0]['label'] );
+
+			return true;
+		} ) );
+
+		SettingsPage::register();
 	}
 
 	public function test_a_form_gets_its_own_validation_fields_at_the_end_of_its_first_tab(): void {
@@ -77,7 +79,7 @@ class SettingsPageTest extends TestCase {
 			[ 'tab_one', 'field_a', 'field_form_validation_display', 'field_form_validation_message_one', 'field_form_validation_message_many', 'tab_two' ],
 			array_column( $group['fields'], 'key' )
 		);
-		$this->assertSame( [ '', 'toast', 'bar' ], array_keys( $group['fields'][2]['choices'] ) );
+		$this->assertSame( [ 'toast', 'bar' ], array_keys( $group['fields'][2]['choices'] ) );
 	}
 
 	public function test_url_points_at_the_settings_screen(): void {
