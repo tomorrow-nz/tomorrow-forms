@@ -45,6 +45,8 @@ final class SubmissionPipeline {
 
 		$stored = self::storeUploads( $submission, $uploads );
 
+		$submission->uploads = $stored;
+
 		if ( ! $submission->failed() ) {
 			self::fire( self::BEFORE_HOOK, $submission );
 		}

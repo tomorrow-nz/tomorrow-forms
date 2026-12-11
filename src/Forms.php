@@ -42,6 +42,7 @@ final class Forms {
 		Integrations\Recaptcha::class,
 		Integrations\Turnstile::class,
 		Editing\Editing::class,
+		Retention\Retention::class,
 	];
 
 	private static ?Submission $submission = null;

@@ -20,6 +20,11 @@ final class Submission {
 	public ?int $entryId = null;
 
 	/**
+	 * The attachment IDs stored from this submission's own uploads.
+	 */
+	public array $uploads = [];
+
+	/**
 	 * Where a theme's submission handler redirected to, which replaces the form's own success reply.
 	 */
 	public string $redirect = '';
