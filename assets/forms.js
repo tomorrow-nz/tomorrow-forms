@@ -336,39 +336,14 @@ const problemSentence = (form, count) => {
     return (sentence ?? '').replace('%d', String(count));
 };
 
-/** The list read out when a submit fails: how many fields need fixing, each one a link that moves focus to its field */
+// Only a screen reader gets the sentence here; everyone else sees it in the toast.
 const errorSummary = (form) => {
-    const fields = invalidFields(form);
-    const summary = document.createElement('div');
     const sentence = document.createElement('p');
-    const list = document.createElement('ul');
 
-    if (!fields.length || !problemSentence(form, fields.length)) {
-        return [];
-    }
+    sentence.className = SUMMARY_CLASS;
+    sentence.textContent = problemSentence(form, invalidFields(form).length);
 
-    summary.classList.add(...FORM_ERROR_CLASSES, SUMMARY_CLASS);
-    sentence.textContent = problemSentence(form, fields.length);
-
-    list.append(
-        ...fields.map((field) => {
-            const item = document.createElement('li');
-            const target = fieldInputs(field).find((input) => input.id);
-            const link = document.createElement(target ? 'a' : 'span');
-
-            link.textContent = ownError(field)?.textContent ?? '';
-            item.append(link);
-
-            if (target) {
-                link.href = `#${target.id}`;
-            }
-
-            return item;
-        })
-    );
-    summary.append(sentence, list);
-
-    return [summary];
+    return sentence.textContent ? [sentence] : [];
 };
 
 const showFormErrors = (form, messages) => {
@@ -410,19 +385,6 @@ const showToast = (form, text) => {
     form.append(toast);
 
     setTimeout(() => toast.remove(), TOAST_TIME);
-};
-
-const onSummaryClick = (form, event) => {
-    const link = event.target.closest?.(`.${SUMMARY_CLASS} a`);
-    const input = link && document.getElementById(link.hash.slice(1));
-
-    if (!input) {
-        return;
-    }
-
-    event.preventDefault();
-    showPageOf(form, input);
-    input.focus();
 };
 
 const firstInvalidInput = (form) =>
@@ -1085,7 +1047,6 @@ const setupOnLoad = () => {
     delegate('af:calculate', calculateSoon);
     delegate('click', onPageClick);
     delegate('click', onRepeaterClick);
-    delegate('click', onSummaryClick);
     delegate('pointerdown', onRowDrag);
     delegate('keydown', onRowKey);
     delegate('submit', submit);

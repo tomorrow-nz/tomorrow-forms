@@ -227,7 +227,7 @@
 	border-color: var(--af-error-color);
 }
 
-:where(.af-messages:not(:empty)) {
+:where(.af-messages:has(.af-form-error)) {
 	margin-bottom: 16px;
 }
 
@@ -244,18 +244,14 @@
 	padding: 10px 14px;
 }
 
-:where(.af-error-summary) :where(p, ul) {
+:where(.af-error-summary) {
+	clip-path: inset(50%);
+	height: 1px;
 	margin: 0;
-}
-
-:where(.af-error-summary) :where(ul) {
-	list-style: disc;
-	padding: 4px 0 0 20px;
-}
-
-:where(.af-error-summary) :where(a) {
-	color: inherit;
-	text-decoration: underline;
+	overflow: hidden;
+	position: absolute;
+	white-space: nowrap;
+	width: 1px;
 }
 
 :where(.af-toast) {
