@@ -34,7 +34,7 @@ A form is a set of ACF field groups plus settings for notifications, entries, re
 | **Light front end** | Twig templates and one small ES module. No jQuery, no ACF admin assets. |
 | **Strict submissions** | A REST endpoint that only accepts the fields the form showed. |
 | **Entries and email** | Entries saved as posts; notifications sent after the response and logged on the entry. |
-| **Integrations** | Mailchimp and reCAPTCHA v2 (invisible). |
+| **Integrations** | Mailchimp, reCAPTCHA, Turnstile and webhooks v2 (invisible). |
 | **Editing** | Forms can create or edit posts and users, with capability checks. |
 | **Drop-in** | Keeps Advanced Forms' forms, entries, hooks and functions. |
 
@@ -95,6 +95,36 @@ A theme can override any template by adding a file with the same name under its 
 Each field shows its own error, the first one takes focus, and an alert region tells a screen reader how many fields need fixing. On a form's Validation tab, choose whether that count is also shown as a toast (the default), as a notification bar above the form that links to each field, or both, and change its wording; `{count}` in the message becomes the number.
 
 A required field says "<Label> is required" unless the field's Validation tab in ACF gives it a Required message.
+
+### Stats
+
+Each form counts its views, starts, pages reached, completions and the fields that fail validation, as daily totals. No cookies, IP addresses or per-visitor rows are stored, and visits from people who can edit forms are not counted. The **Stats** box on a form's edit screen shows the last 7, 30 or 90 days, and the forms list shows each form's conversion. `tomorrow/forms/stats/enabled` (`$enabled`, `$form_key`) turns counting off.
+
+### Entries
+
+The entries list filters by form, month and read state, and its search matches submitted values. New entries start unread. **Export CSV** downloads the entries matching the current filters for one form; the same export is linked from a form's Entries tab and from the forms list. Cells a spreadsheet would read as a formula are prefixed with `'`.
+
+Every notification sent for an entry is logged on it (name, recipient, subject, time, outcome; never the body). The **Notifications** box on an entry lists the log and offers **Send again** and **Resend all**.
+
+### Entry retention
+
+**Forms → Settings → Privacy → Delete entries after** sets a number of days after which entries are permanently deleted; blank keeps them forever. A form's Entries tab can override it (0 keeps that form's entries forever). A daily clean-up deletes expired entries with the files that submission uploaded, unless something else still uses a file. `tomorrow/forms/entry_retention_days` has the last word.
+
+### Conditional notifications and webhooks
+
+Each email can have **Only send when** rules (field, operator, value; match all or any). A form's Integrations tab takes webhooks: once the visitor has their response, each active webhook is posted the submission as JSON, signed with `X-Tomorrow-Forms-Signature: sha256=…` when it has a secret. Addresses must be https. Filters: `tomorrow/forms/webhook/payload`, `tomorrow/forms/webhook/args`.
+
+### Spam protection
+
+Every form has a honeypot. A form's Integrations tab can also turn on Google reCAPTCHA (v2 invisible), Cloudflare Turnstile (keys under **Forms → Settings**), and **Reject submissions faster than N seconds**. On a cached page the fill-time check only catches bots in the first seconds after the cache refreshes.
+
+### Save and resume
+
+**Save progress in the visitor's browser** on a form's Display tab keeps what a visitor has entered in their browser's `localStorage` for 14 days (`tomorrow/forms/draft_days`), restores it on their next visit and offers **Start over**. Files and passwords are never kept, and nothing is sent to the server until the form is submitted.
+
+### Previewing a form
+
+**Preview** on a form's edit screen and in the forms list opens the form on the front end for someone who can edit it, drafts included. A preview submission is validated and shows the success message, but nothing is saved or sent.
 
 ### Updates
 
