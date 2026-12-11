@@ -66,7 +66,7 @@ class UpdaterTest extends TestCase {
 		$this->assertSame( '1.2.3', $update['version'] );
 		$this->assertSame( self::ZIP, $update['package'] );
 		$this->assertSame( 'tomorrow-forms', $update['slug'] );
-		$this->assertSame( [ 'tomorrow_forms_latest_release', 21600 ], [ $this->stored[0], $this->stored[2] ] );
+		$this->assertSame( [ 'tomorrow_forms_latest_release', 300 ], [ $this->stored[0], $this->stored[2] ] );
 	}
 
 	public function test_github_is_not_told_which_site_is_asking(): void {
@@ -88,7 +88,7 @@ class UpdaterTest extends TestCase {
 			$this->release = $change + $this->release;
 
 			$this->assertFalse( Updater::check( false, [], self::FILE ) );
-			$this->assertSame( [ [], 1800 ], [ $this->stored[1], $this->stored[2] ] );
+			$this->assertSame( [ [], 300 ], [ $this->stored[1], $this->stored[2] ] );
 		}
 	}
 
@@ -98,11 +98,11 @@ class UpdaterTest extends TestCase {
 		$this->assertFalse( Updater::check( false, [], self::FILE ) );
 	}
 
-	public function test_a_failed_request_offers_nothing_and_is_retried_sooner(): void {
+	public function test_a_failed_request_offers_nothing(): void {
 		$this->status = 403;
 
 		$this->assertFalse( Updater::check( false, [], self::FILE ) );
-		$this->assertSame( 1800, $this->stored[2] );
+		$this->assertSame( 300, $this->stored[2] );
 	}
 
 	public function test_the_cached_release_is_used_between_checks(): void {

@@ -23,9 +23,9 @@ final class Updater {
 
 	const CACHE_KEY = 'tomorrow_forms_latest_release';
 
-	const CACHE_SECONDS = 21600;
+	const CACHE_SECONDS = 300;
 
-	const RETRY_SECONDS = 1800;
+	const RETRY_SECONDS = 300;
 
 	const TIMEOUT = 5;
 
@@ -150,7 +150,7 @@ final class Updater {
 	}
 
 	/**
-	 * The latest release that is neither a draft nor a pre-release and carries the built zip, cached between checks.
+	 * The latest release that is neither a draft nor a pre-release and carries the built zip. WordPress already spaces out its update checks, so this is cached only briefly and "Check again" finds a new release.
 	 */
 	private static function latest(): ?array {
 		$cached = get_site_transient( self::CACHE_KEY );

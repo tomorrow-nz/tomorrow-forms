@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.5 (2026-12-11)
+
+- Fixed: A new release could take up to six hours to show, even after "Check again", because the latest release was cached too long
+
 ## 0.18.4 (2026-12-11)
 
 - Added: A Forms menu icon in the style of WordPress 7.2's new admin icons
