@@ -161,3 +161,110 @@
 .acf-field[data-key="field_form_editing_divider"] > * {
     display: none;
 }
+
+.af-stats-periods {
+    display: inline-flex;
+    margin: 0 0 12px;
+    border: 1px solid #c3c4c7;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.af-stats-periods label {
+    position: relative;
+}
+
+.af-stats-periods input {
+    position: absolute;
+    opacity: 0;
+}
+
+.af-stats-periods span {
+    display: block;
+    padding: 4px 12px;
+    color: #2c3338;
+    cursor: pointer;
+}
+
+.af-stats-periods label + label span {
+    border-left: 1px solid #c3c4c7;
+}
+
+.af-stats-periods input:checked + span {
+    color: #fff;
+    background: #2271b1;
+}
+
+.af-stats-periods input:focus-visible + span {
+    outline: 2px solid #2271b1;
+    outline-offset: -4px;
+    box-shadow: inset 0 0 0 3px #fff;
+}
+
+.af-stats-panel {
+    display: none;
+}
+
+.af-stats:has(input[value="7"]:checked) .af-stats-panel[data-period="7"],
+.af-stats:has(input[value="30"]:checked) .af-stats-panel[data-period="30"],
+.af-stats:has(input[value="90"]:checked) .af-stats-panel[data-period="90"] {
+    display: block;
+}
+
+.af-stats-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+    margin: 0 0 16px;
+}
+
+.af-stats-summary div {
+    padding: 10px 12px;
+    background: #f6f7f7;
+    border-radius: 4px;
+}
+
+.af-stats-summary dt {
+    color: #646970;
+    font-size: 12px;
+}
+
+.af-stats-summary dd {
+    margin: 2px 0 0;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.af-stats-table {
+    margin-bottom: 16px;
+}
+
+.af-stats-table caption {
+    padding: 0 0 6px;
+    font-weight: 600;
+    text-align: left;
+}
+
+.af-stats-table tbody th {
+    font-weight: 400;
+}
+
+.af-stats-share {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.af-stats-track {
+    flex: 0 0 160px;
+    height: 8px;
+    overflow: hidden;
+    background: #f0f0f1;
+    border-radius: 2px;
+}
+
+.af-stats-bar {
+    display: block;
+    height: 100%;
+    background: #2271b1;
+}

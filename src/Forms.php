@@ -30,6 +30,7 @@ final class Forms {
 		Entries::class,
 		MergeTags::class,
 		Emails::class,
+		Stats\Stats::class,
 		Admin\FormSettings::class,
 		Admin\FormsList::class,
 		Admin\EntriesList::class,
