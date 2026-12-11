@@ -30,6 +30,7 @@ final class Forms {
 		Entries::class,
 		MergeTags::class,
 		Emails::class,
+		EmailRules::class,
 		Admin\FormSettings::class,
 		Admin\FormsList::class,
 		Admin\EntriesList::class,
@@ -37,6 +38,7 @@ final class Forms {
 		ValidationNotice::class,
 		Integrations\Mailchimp::class,
 		Integrations\Recaptcha::class,
+		Integrations\Webhooks::class,
 		Editing\Editing::class,
 	];
 
