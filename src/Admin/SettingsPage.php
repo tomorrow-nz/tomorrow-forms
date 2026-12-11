@@ -2,6 +2,8 @@
 
 namespace Tomorrow\Forms\Admin;
 
+use Tomorrow\Forms\Forms;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -27,6 +29,7 @@ final class SettingsPage {
 
 	public static function init(): void {
 		add_action( 'acf/init', [ self::class, 'register' ] );
+		add_action( 'acf/input/admin_enqueue_scripts', [ self::class, 'enqueue' ] );
 	}
 
 	public static function register(): void {
@@ -35,6 +38,17 @@ final class SettingsPage {
 		}
 
 		acf_add_local_field_group( apply_filters( self::FIELDS_FILTER, self::group() ) );
+	}
+
+	/**
+	 * Load the admin stylesheet, which puts each integration's logo beside its heading.
+	 */
+	public static function enqueue(): void {
+		if ( self::SLUG !== ( $_GET['page'] ?? '' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return;
+		}
+
+		wp_enqueue_style( MergeTagMenu::HANDLE, Forms::url( 'assets/admin.css' ), [], (string) filemtime( Forms::path( 'assets/admin.css' ) ) );
 	}
 
 	public static function url(): string {

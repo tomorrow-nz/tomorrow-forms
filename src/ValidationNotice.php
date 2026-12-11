@@ -11,6 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class ValidationNotice {
 
+	const TAB_KEY = 'field_form_validation_tab';
+
 	const FORM_KEY = 'validation';
 
 	const FORM_FIELDS = [
@@ -25,7 +27,7 @@ final class ValidationNotice {
 	}
 
 	/**
-	 * Add the choice to the end of the form's Display tab.
+	 * Add a Validation tab to the form's settings, after Display.
 	 */
 	public static function addFormFields( mixed $field_group ): mixed {
 		if ( ! is_array( $field_group ) ) {
@@ -89,9 +91,16 @@ final class ValidationNotice {
 	private static function formFields(): array {
 		return [
 			[
+				'key'       => self::TAB_KEY,
+				'label'     => __( 'Validation', 'tomorrow-forms' ),
+				'name'      => '',
+				'type'      => 'tab',
+				'placement' => 'left',
+			],
+			[
 				'key'           => 'field_' . self::FORM_FIELDS['display'],
 				'name'          => self::FORM_FIELDS['display'],
-				'label'         => __( 'Show validation problems in', 'tomorrow-forms' ),
+				'label'         => __( 'Show problems in', 'tomorrow-forms' ),
 				'instructions'  => __( 'Each field always shows its own error. This is the notice that says the form could not be sent.', 'tomorrow-forms' ),
 				'type'          => 'button_group',
 				'choices'       => [

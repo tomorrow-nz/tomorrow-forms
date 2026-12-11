@@ -85,6 +85,8 @@
 }
 
 .acf-field[data-key="field_form_mailchimp"] > .acf-label label::before,
+.acf-field[data-key="field_af_mailchimp_api_key"] > .acf-label label::before,
+.acf-field[data-key="field_af_recaptcha"] > .acf-label label::before,
 .acf-field[data-key="field_form_integrations_recaptcha"] > .acf-label label::before {
     display: inline-block;
     width: 16px;
@@ -95,10 +97,12 @@
     content: "";
 }
 
-.acf-field[data-key="field_form_mailchimp"] > .acf-label label::before {
+.acf-field[data-key="field_form_mailchimp"] > .acf-label label::before,
+.acf-field[data-key="field_af_mailchimp_api_key"] > .acf-label label::before {
     background-image: url("images/mailchimp.png");
 }
 
+.acf-field[data-key="field_af_recaptcha"] > .acf-label label::before,
 .acf-field[data-key="field_form_integrations_recaptcha"] > .acf-label label::before {
     background-image: url("images/recaptcha.png");
 }
