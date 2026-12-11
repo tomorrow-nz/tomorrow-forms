@@ -268,3 +268,18 @@
     height: 100%;
     background: #2271b1;
 }
+
+.af-field-group-table {
+    margin-bottom: 12px;
+}
+
+.af-field-group-heading th {
+    border-top: 1px solid #e1e1e1;
+    border-bottom: 1px solid #e1e1e1;
+    background: #f9f9f9;
+    font-weight: 600;
+}
+
+.af-field-group-table tbody tr:first-child th {
+    border-top: 0;
+}

@@ -37,6 +37,7 @@ final class FormSettings {
 		add_filter( 'acf/prepare_field/key=field_form_create_entries', [ self::class, 'linkEntries' ] );
 
 		MergeTagMenu::init();
+		FieldsBox::init();
 		Hint::init();
 		UnsupportedNotice::init();
 	}
