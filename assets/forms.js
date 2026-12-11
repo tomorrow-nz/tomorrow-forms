@@ -832,6 +832,18 @@ const loadCaptcha = async (address, wired) => {
 const loadCaptchas = (form) =>
     Promise.all(Object.entries(CAPTCHA_MODULES).map(([name, wired]) => loadCaptcha(form.dataset?.[name], wired)));
 
+const loadStats = async (form) => {
+    const address = form.dataset?.statsModule && ownModule(form.dataset.statsModule);
+
+    if (!address) {
+        return;
+    }
+
+    const { trackForm } = await import(address);
+
+    trackForm(form);
+};
+
 // Integrations (reCAPTCHA, Turnstile) add to the form data here; a rejected promise fails the submission like a network error.
 const beforeSubmit = async (form, formData) => {
     await loadCaptchas(form);
@@ -1081,6 +1093,7 @@ export const setupForm = (form) => {
     refreshCalculated(form);
     loadCaptchas(form).catch(() => {});
     loadDatePickers(form).catch(() => {});
+    loadStats(form).catch(() => {});
 };
 
 export const setupForms = (root = document) => root.querySelectorAll(FORM).forEach(setupForm);
