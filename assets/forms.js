@@ -844,6 +844,18 @@ const loadStats = async (form) => {
     trackForm(form);
 };
 
+const loadDrafts = async (form) => {
+    const address = form.dataset?.draftsModule && ownModule(form.dataset.draftsModule);
+
+    if (!address) {
+        return;
+    }
+
+    const { setupDrafts } = await import(address);
+
+    setupDrafts(form, { applyConditions, changePage, insertRow, paging });
+};
+
 // Integrations (reCAPTCHA, Turnstile) add to the form data here; a rejected promise fails the submission like a network error.
 const beforeSubmit = async (form, formData) => {
     await loadCaptchas(form);
@@ -944,7 +956,7 @@ const syncRepeater = (repeater) => {
     });
 };
 
-const addRow = (form, repeater) => {
+const insertRow = (form, repeater) => {
     const next = Number(repeater.dataset.next ?? rowsOf(repeater).length);
     const holder = document.createElement('div');
 
@@ -954,6 +966,10 @@ const addRow = (form, repeater) => {
 
     applyConditions(form);
     loadDatePickers(form).catch(() => {});
+};
+
+const addRow = (form, repeater) => {
+    insertRow(form, repeater);
     fieldInputs(rowsOf(repeater).at(-1))[0]?.focus();
 };
 
@@ -1094,6 +1110,7 @@ export const setupForm = (form) => {
     loadCaptchas(form).catch(() => {});
     loadDatePickers(form).catch(() => {});
     loadStats(form).catch(() => {});
+    loadDrafts(form).catch(() => {});
 };
 
 export const setupForms = (root = document) => root.querySelectorAll(FORM).forEach(setupForm);

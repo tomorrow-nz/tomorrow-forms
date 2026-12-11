@@ -41,6 +41,7 @@ final class Forms {
 		Admin\SettingsPage::class,
 		ValidationNotice::class,
 		FillTime::class,
+		Drafts::class,
 		Integrations\Mailchimp::class,
 		Integrations\Recaptcha::class,
 		Integrations\Turnstile::class,
