@@ -1,0 +1,16 @@
+.type-af_entry .row-title {
+    font-weight: 400;
+}
+
+.af-entry-unread th.check-column {
+    box-shadow: inset 4px 0 0 #2271b1;
+}
+
+.af-entry-unread td,
+.af-entry-unread .row-title {
+    font-weight: 600;
+}
+
+.af-entry-unread .row-actions {
+    font-weight: 400;
+}
