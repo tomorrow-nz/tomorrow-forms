@@ -410,22 +410,24 @@
 	padding: var(--af-field-padding);
 }
 
+/* Shaped as Advanced Forms shaped them, so a theme that restyled its steps (background, width, margin) still clears ours. */
 :where(.af-page-button) {
-	align-items: center;
 	appearance: none;
 	background: none;
 	border: 0;
 	color: inherit;
 	cursor: pointer;
-	display: flex;
+	flex: 1;
 	font: inherit;
-	gap: 8px;
 	padding: 4px 0;
 	text-align: left;
 }
 
 :where(.af-page-button:disabled) {
 	cursor: default;
+}
+
+:where(.af-page-button:disabled .title) {
 	opacity: 0.5;
 }
 
@@ -434,17 +436,23 @@
 }
 
 :where(.af-page-button .index) {
-	border: 1px solid;
+	background: color-mix(in srgb, currentColor 12%, transparent);
 	border-radius: 999px;
-	flex-shrink: 0;
+	display: inline-block;
 	font-size: 0.75em;
 	line-height: 1.75em;
-	min-width: 1.75em;
+	margin-right: 8px;
 	text-align: center;
+	vertical-align: middle;
+	width: 1.75em;
 }
 
 :where(.af-page-button.current .index) {
-	background: color-mix(in srgb, currentColor 15%, transparent);
+	background: color-mix(in srgb, currentColor 25%, transparent);
+}
+
+:where(.af-page-button .title) {
+	vertical-align: middle;
 }
 
 :where(.af-previous-button, .af-next-button) {
