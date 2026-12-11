@@ -3,6 +3,8 @@
 namespace Tomorrow\Forms\Editing;
 
 use acf_field;
+use Tomorrow\Forms\Admin\MergeTagMenu;
+use Tomorrow\Forms\FieldScope;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -30,7 +32,7 @@ final class FieldPicker extends acf_field {
 	public function render_field( $field ) {
 		$value = Picker::normalise( $field['value'] ?? null );
 
-		printf( '<select id="%s" name="%s[field]">', esc_attr( $field['id'] ), esc_attr( $field['name'] ) );
+		printf( '<select id="%s" name="%s[field]" class="af-picker-select">', esc_attr( $field['id'] ), esc_attr( $field['name'] ) );
 		$this->options( Choices::picker( $field ), (string) $value['field'] );
 		echo '</select>';
 
@@ -39,11 +41,13 @@ final class FieldPicker extends acf_field {
 		}
 
 		printf(
-			'<p class="description"><label for="%1$s-format">%2$s</label></p><input type="text" id="%1$s-format" name="%3$s[format]" value="%4$s">',
-			esc_attr( $field['id'] ),
-			esc_html__( 'Format, used when "Custom format" is selected. Merge tags such as {field:name} are replaced.', 'tomorrow-forms' ),
+			'<div class="af-picker-format" data-when="%1$s"%2$s>%3$s<input type="text" name="%4$s[format]" value="%5$s" aria-label="%6$s"></div>',
+			esc_attr( Picker::CUSTOM ),
+			Picker::CUSTOM === $value['field'] ? '' : ' hidden',
+			MergeTagMenu::markup( FieldScope::Stringable ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			esc_attr( $field['name'] ),
-			esc_attr( (string) $value['format'] )
+			esc_attr( (string) $value['format'] ),
+			esc_attr__( 'Custom format', 'tomorrow-forms' )
 		);
 	}
 

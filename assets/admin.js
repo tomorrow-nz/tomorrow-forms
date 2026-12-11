@@ -4,6 +4,8 @@ const LIST = '.af-merge-tags-menu';
 const ITEM = '.af-merge-tags-item';
 const INPUT = '.acf-input';
 const TARGETS = 'textarea, input[type="text"]';
+const PICKER = '.af-picker-select';
+const PICKER_FORMAT = '.af-picker-format';
 
 /**
  * "Insert field" menus on the form settings: open, close and put the chosen merge tag at the cursor
@@ -112,5 +114,15 @@ const onKeydown = (event) => {
     }
 };
 
+/** Field pickers on the Editing tab: the custom format input shows only while "Custom format" is chosen */
+const onPickerChange = (event) => {
+    const format = event.target.closest?.(PICKER)?.parentElement.querySelector(PICKER_FORMAT);
+
+    if (format) {
+        format.hidden = event.target.value !== format.dataset.when;
+    }
+};
+
+document.addEventListener('change', onPickerChange);
 document.addEventListener('click', onClick);
 document.addEventListener('keydown', onKeydown);

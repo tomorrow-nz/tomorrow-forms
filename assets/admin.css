@@ -5,6 +5,12 @@
     margin-bottom: 6px;
 }
 
+.af-picker-format {
+    position: relative;
+    margin-top: 8px;
+}
+
+.af-picker-format > .af-merge-tags,
 .acf-field-text > .acf-input > .af-merge-tags {
     position: absolute;
     top: 50%;
@@ -22,6 +28,7 @@
     position: relative;
 }
 
+.af-picker-format:has(> .af-merge-tags) input[type="text"],
 .acf-field-text > .acf-input:has(> .af-merge-tags) input[type="text"] {
     padding-right: 96px;
 }

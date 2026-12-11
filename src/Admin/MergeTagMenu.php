@@ -46,15 +46,25 @@ final class MergeTagMenu {
 	 * Print the menu ahead of a setting's input; a field can also ask for one with a `merge_tags` scope of its own.
 	 */
 	public static function render( array $field ): void {
-		$scope    = self::FIELDS[ $field['key'] ?? '' ] ?? $field[ self::SCOPE_SETTING ] ?? null;
-		$form_key = $scope instanceof FieldScope ? FormSettings::currentKey() : '';
+		$scope = self::FIELDS[ $field['key'] ?? '' ] ?? $field[ self::SCOPE_SETTING ] ?? null;
+
+		if ( $scope instanceof FieldScope ) {
+			echo self::markup( $scope ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
+	}
+
+	/**
+	 * The menu for the form being edited, or nothing when it has no tags to offer.
+	 */
+	public static function markup( FieldScope $scope ): string {
+		$form_key = FormSettings::currentKey();
 		$options  = '' === $form_key ? [] : self::formOptions( $form_key, $scope );
 
 		if ( ! $options ) {
-			return;
+			return '';
 		}
 
-		printf(
+		return sprintf(
 			'<div class="af-merge-tags"><button type="button" class="button button-small af-merge-tags-toggle" aria-haspopup="true" aria-expanded="false">%s</button><div class="af-merge-tags-menu" role="menu" hidden>%s</div></div>',
 			esc_html__( 'Insert field', 'tomorrow-forms' ),
 			implode( '', array_map( self::item( ... ), $options ) )
