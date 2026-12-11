@@ -459,19 +459,19 @@
 }
 
 :where(.af-calendar-previous, .af-calendar-next) {
-	height: 36px;
-	width: 36px;
+	height: 32px;
+	width: 32px;
 }
 
 :where(.af-calendar-previous, .af-calendar-next)::before {
 	border: solid currentColor;
-	border-width: 0 0 2px 2px;
+	border-width: 0 0 1.5px 1.5px;
 	content: "";
 	display: inline-block;
-	height: 9px;
+	height: 7px;
 	rotate: 45deg;
 	translate: 2px 0;
-	width: 9px;
+	width: 7px;
 }
 
 :where(.af-calendar-next)::before {
