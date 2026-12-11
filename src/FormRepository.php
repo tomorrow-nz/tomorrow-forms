@@ -23,6 +23,8 @@ final class FormRepository {
 
 	const LIVE_STATUS = 'publish';
 
+	const STORED_STATUSES = [ 'publish', 'draft', 'pending', 'private', 'future', 'trash' ];
+
 	const COMPOSITE_TYPES = [ 'repeater', 'clone', 'flexible_content' ];
 
 	const DEFAULTS = [
@@ -52,6 +54,17 @@ final class FormRepository {
 		}
 
 		return null;
+	}
+
+	/**
+	 * A form by key whatever its post status, for upkeep that must still honour an unpublished form's settings.
+	 */
+	public static function findStored( string $key ): ?Form {
+		if ( ! self::isKey( $key ) ) {
+			return null;
+		}
+
+		return self::$registered[ $key ] ?? self::fromPostId( self::storedPostId( $key ) );
 	}
 
 	/**
@@ -186,6 +199,20 @@ final class FormRepository {
 		}
 
 		return $post_id;
+	}
+
+	private static function storedPostId( string $key ): int {
+		$post_ids = get_posts( [
+			'post_type'      => PostTypes::FORM,
+			'post_status'    => self::STORED_STATUSES,
+			'posts_per_page' => 1,
+			'fields'         => 'ids',
+			'meta_key'       => self::KEY_META,
+			'meta_value'     => $key,
+			'no_found_rows'  => true,
+		] );
+
+		return (int) ( $post_ids[0] ?? 0 );
 	}
 
 	private static function holdsKey( int $post_id, string $key ): bool {

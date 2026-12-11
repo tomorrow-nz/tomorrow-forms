@@ -80,7 +80,7 @@ final class EntryFiles {
 	}
 
 	/**
-	 * Attachments any post, user or term meta holds as its value or in a list, such as a featured image or a field the editing feature copied.
+	 * Attachments any post, user or term meta holds as its value or in a serialized list (as a string or a number), such as a featured image or a field the editing feature copied.
 	 */
 	private static function referenced( array $attachment_ids, array $ignored_posts ): array {
 		$values = [
@@ -96,19 +96,26 @@ final class EntryFiles {
 		global $wpdb;
 
 		$exact  = implode( ', ', array_fill( 0, count( $attachment_ids ), '%s' ) );
-		$listed = implode( ' OR ', array_fill( 0, count( $attachment_ids ), 'meta_value LIKE %s' ) );
+		$listed = implode( ' OR ', array_fill( 0, 2 * count( $attachment_ids ), 'meta_value LIKE %s' ) );
 		$skip   = $ignored ? "{$owner_column} NOT IN (" . implode( ', ', array_fill( 0, count( $ignored ), '%d' ) ) . ') AND ' : '';
 		$quoted = array_map( fn( int $attachment_id ): string => '%' . $wpdb->esc_like( "\"{$attachment_id}\"" ) . '%', $attachment_ids );
+		$whole  = array_map( fn( int $attachment_id ): string => '%' . $wpdb->esc_like( "i:{$attachment_id};" ) . '%', $attachment_ids );
 
 		return (array) $wpdb->get_col( $wpdb->prepare(
 			"SELECT DISTINCT meta_value FROM {$wpdb->$table} WHERE {$skip}( meta_value IN ({$exact}) OR {$listed} )",
 			...$ignored,
 			...array_map( 'strval', $attachment_ids ),
-			...$quoted
+			...$quoted,
+			...$whole
 		) );
 	}
 
 	private static function isIn( int $attachment_id, array $values ): bool {
-		return array_any( $values, fn( mixed $value ): bool => (string) $attachment_id === (string) $value || str_contains( (string) $value, "\"{$attachment_id}\"" ) );
+		return array_any(
+			$values,
+			fn( mixed $value ): bool => (string) $attachment_id === (string) $value
+				|| str_contains( (string) $value, "\"{$attachment_id}\"" )
+				|| str_contains( (string) $value, "i:{$attachment_id};" )
+		);
 	}
 }

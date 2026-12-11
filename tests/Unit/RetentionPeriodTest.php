@@ -91,6 +91,22 @@ class RetentionPeriodTest extends TestCase {
 		$this->assertSame( 45, Period::forKey( '' ) );
 	}
 
+	public function test_an_unpublished_form_still_keeps_its_own_period(): void {
+		$this->site = 30;
+
+		Functions\when( 'get_posts' )->alias( fn( array $args ) => 'publish' === $args['post_status'] ? [] : [ 12 ] );
+		Functions\when( 'get_post' )->justReturn( (object) [ 'ID' => 12, 'post_type' => 'af_form', 'post_title' => 'Drafted', 'post_status' => 'draft' ] );
+		Functions\when( 'get_post_meta' )->justReturn( 'form_drafted' );
+		Functions\when( 'get_field' )->alias( fn( string $selector, mixed $post_id = false ) => match ( true ) {
+			Period::SITE_FIELD === $selector               => $this->site,
+			'form_entry_retention_days' === $selector => '0',
+			default                                        => null,
+		} );
+		Filters\expectApplied( 'af/form/from_post' )->andReturnUsing( fn( array $form, object $post ) => Retention::load( $form, $post ) );
+
+		$this->assertSame( 0, Period::forKey( 'form_drafted' ) );
+	}
+
 	public function test_a_saved_form_loads_its_own_period(): void {
 		Functions\when( 'get_field' )->alias( fn( string $selector, mixed $post_id = false ) => 'form_entry_retention_days' === $selector ? [ 12 => '10', 13 => '' ][ $post_id ] : null );
 

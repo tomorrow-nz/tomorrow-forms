@@ -100,7 +100,7 @@ class RetentionFilesTest extends TestCase {
 		$this->posts      = [ 7 => self::attachment(), 8 => self::attachment(), 9 => self::attachment(), 10 => self::attachment() ];
 		$this->references = [
 			'wp_postmeta' => [ '7', 'a:2:{i:0;s:2:"12";i:1;s:1:"8";}' ],
-			'wp_usermeta' => [ '9' ],
+			'wp_usermeta' => [ 'a:1:{i:0;i:9;}' ],
 			'wp_termmeta' => [],
 		];
 
@@ -116,10 +116,10 @@ class RetentionFilesTest extends TestCase {
 		[ $post_sql, $post_values ] = $this->queries[0];
 		[ $user_sql, $user_values ] = $this->queries[1];
 
-		$this->assertStringContainsString( 'FROM wp_postmeta WHERE post_id NOT IN (%d, %d, %d) AND ( meta_value IN (%s) OR meta_value LIKE %s )', $post_sql );
-		$this->assertSame( [ 40, 41, 7, '7', '%"7"%' ], $post_values );
-		$this->assertStringContainsString( 'FROM wp_usermeta WHERE ( meta_value IN (%s) OR meta_value LIKE %s )', $user_sql );
-		$this->assertSame( [ '7', '%"7"%' ], $user_values );
+		$this->assertStringContainsString( 'FROM wp_postmeta WHERE post_id NOT IN (%d, %d, %d) AND ( meta_value IN (%s) OR meta_value LIKE %s OR meta_value LIKE %s )', $post_sql );
+		$this->assertSame( [ 40, 41, 7, '7', '%"7"%', '%i:7;%' ], $post_values );
+		$this->assertStringContainsString( 'FROM wp_usermeta WHERE ( meta_value IN (%s) OR meta_value LIKE %s OR meta_value LIKE %s )', $user_sql );
+		$this->assertSame( [ '7', '%"7"%', '%i:7;%' ], $user_values );
 		$this->assertStringContainsString( 'FROM wp_termmeta', $this->queries[2][0] );
 	}
 

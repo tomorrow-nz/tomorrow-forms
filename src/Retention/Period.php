@@ -34,10 +34,10 @@ final class Period {
 	}
 
 	/**
-	 * The period for entries saved under a form key, where a form that no longer exists follows the site.
+	 * The period for entries saved under a form key: an unpublished form keeps its own, one that no longer exists follows the site.
 	 */
 	public static function forKey( string $form_key ): int {
-		$form = '' === $form_key ? null : FormRepository::find( $form_key );
+		$form = '' === $form_key ? null : FormRepository::findStored( $form_key );
 
 		return self::days( $form, $form_key );
 	}
