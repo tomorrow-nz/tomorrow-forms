@@ -38,6 +38,7 @@ const CALCULATE_DELAY = 150;
 const ROW = '.af-row';
 const REPEATER = '.af-repeater';
 const DRAGGING = 'af-row-dragging';
+const SLIDE = { duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' };
 
 const rowsOf = (repeater) => [...repeater.querySelectorAll(':scope > .af-rows > .af-row')];
 
@@ -869,18 +870,36 @@ const rowsChanged = (form, repeater) => {
 
 // Rows post in the order they sit in the page, so moving the element is the whole reorder.
 const dragOver = (row, pointerY) => {
+    const list = row.parentElement;
     const others = rowsOf(row.closest(REPEATER)).filter((other) => other !== row);
-    const below = others.find((other) => {
-        const box = other.getBoundingClientRect();
+    const offset = pointerY - list.getBoundingClientRect().top + list.offsetTop;
+    const below = others.find((other) => offset < other.offsetTop + other.offsetHeight / 2);
 
-        return pointerY < box.top + box.height / 2;
-    });
-
-    if (below) {
-        below.before(row);
-    } else {
-        others.at(-1)?.after(row);
+    if ((below ?? null) === row.nextElementSibling) {
+        return;
     }
+
+    slideRows(list, () => (below ? below.before(row) : list.append(row)));
+};
+
+/** Move rows in the page, then slide each from where it was to where it now sits */
+const slideRows = (list, move) => {
+    const rows = [...list.children];
+    const before = new Map(rows.map((row) => [row, row.offsetTop]));
+
+    move();
+
+    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+
+    rows.forEach((row) => {
+        const shift = before.get(row) - row.offsetTop;
+
+        if (shift && row.animate) {
+            row.animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], SLIDE);
+        }
+    });
 };
 
 const onRowDrag = (form, event) => {
@@ -924,7 +943,7 @@ const onRowKey = (form, event) => {
         return;
     }
 
-    swap[step < 0 ? 'before' : 'after'](row);
+    slideRows(row.parentElement, () => swap[step < 0 ? 'before' : 'after'](row));
     handle.focus();
     rowsChanged(form, row.closest(REPEATER));
 };

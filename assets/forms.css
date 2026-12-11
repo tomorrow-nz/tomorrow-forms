@@ -257,9 +257,16 @@
 	gap: 4px;
 }
 
+:where(.af-form) .af-row {
+	transition: box-shadow 0.18s, scale 0.18s;
+}
+
 :where(.af-form) .af-row-dragging {
-	opacity: 0.6;
+	box-shadow: 0 8px 24px color-mix(in srgb, currentColor 18%, transparent);
+	position: relative;
+	scale: 1.01;
 	user-select: none;
+	z-index: 1;
 }
 
 :where(.af-form) .af-row-fields {
