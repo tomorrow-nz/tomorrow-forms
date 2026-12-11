@@ -298,7 +298,7 @@ class WebhooksTest extends TestCase {
 	private function submission( array $webhooks ): Submission {
 		$form = Form::fromArray( [ 'key' => 'form_contact', 'title' => 'Contact', 'webhooks' => $webhooks ] );
 
-		return new Submission( $form, [], self::FIELDS, 'https://example.test/contact/' );
+		return new Submission( $form, [], self::FIELDS, 'https://example.test/contact/?invite=secret-token#form' );
 	}
 
 	private function captureLog( callable $work ): string {

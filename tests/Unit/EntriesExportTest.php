@@ -15,6 +15,10 @@ class EntriesExportTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
+		Functions\when( 'metadata_exists' )->justReturn( true );
+
+		Functions\when( 'current_user_can' )->justReturn( true );
+
 		Functions\stubTranslationFunctions();
 		Functions\stubEscapeFunctions();
 		Functions\when( 'wp_unslash' )->alias( fn ( $value ) => is_string( $value ) ? stripslashes( $value ) : $value );

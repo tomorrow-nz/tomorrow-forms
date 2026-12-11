@@ -7,6 +7,7 @@ use Brain\Monkey\Functions;
 use Tomorrow\Forms\Emails;
 use Tomorrow\Forms\EntrySubmission;
 use Tomorrow\Forms\Form;
+use Tomorrow\Forms\FormRepository;
 use Tomorrow\Forms\Forms;
 use Tomorrow\Forms\Resender;
 use Tomorrow\Forms\ResendOutcome;
@@ -39,7 +40,7 @@ class ResenderTest extends DeliveryTestCase {
 	}
 
 	public function test_one_notification_is_sent_again_and_logged(): void {
-		$outcome = Resender::resend( self::ENTRY_ID, '0' );
+		$outcome = Resender::resend( self::ENTRY_ID, $this->token( 0 ) );
 
 		$this->assertSame( ResendOutcome::Sent, $outcome );
 		$this->assertSame( [ 'office@example.com', 'Enquiry from Ada' ], array_slice( $this->sent[0], 0, 2 ) );
@@ -59,7 +60,7 @@ class ResenderTest extends DeliveryTestCase {
 	public function test_only_the_rows_this_resend_added_decide_the_outcome(): void {
 		$this->log[] = [ 'email' => 'Admin', 'recipient' => 'office@example.com', 'sent' => false, 'error' => 'SMTP down', 'date' => '2026-12-01 10:00:00' ];
 
-		$this->assertSame( ResendOutcome::Sent, Resender::resend( self::ENTRY_ID, '0' ) );
+		$this->assertSame( ResendOutcome::Sent, Resender::resend( self::ENTRY_ID, $this->token( 0 ) ) );
 	}
 
 	public function test_a_failed_resend_is_reported_and_logged(): void {
@@ -67,7 +68,7 @@ class ResenderTest extends DeliveryTestCase {
 
 		Functions\when( 'wp_mail' )->justReturn( false );
 
-		$outcome = Resender::resend( self::ENTRY_ID, '1' );
+		$outcome = Resender::resend( self::ENTRY_ID, $this->token( 1 ) );
 
 		ini_set( 'error_log', (string) $error_log );
 
@@ -76,12 +77,12 @@ class ResenderTest extends DeliveryTestCase {
 	}
 
 	public function test_a_switched_off_notification_sends_nothing(): void {
-		$this->assertSame( ResendOutcome::Nothing, Resender::resend( self::ENTRY_ID, '2' ) );
+		$this->assertSame( ResendOutcome::Nothing, Resender::resend( self::ENTRY_ID, $this->token( 2 ) ) );
 		$this->assertSame( [], $this->sent );
 	}
 
 	public function test_an_unknown_notification_is_unavailable(): void {
-		foreach ( [ '9', '', 'admin', '-1' ] as $notification ) {
+		foreach ( [ '9', '0', '0-deadbeef', '', 'admin', '-1' ] as $notification ) {
 			$this->assertSame( ResendOutcome::Unavailable, Resender::resend( self::ENTRY_ID, $notification ) );
 		}
 
@@ -94,6 +95,19 @@ class ResenderTest extends DeliveryTestCase {
 			'emails' => [ self::ADMIN_EMAIL, [ 'active' => false ] + self::USER_EMAIL, [ 'name' => '' ] + self::USER_EMAIL, self::USER_EMAIL, self::ADMIN_EMAIL ],
 		] );
 
-		$this->assertSame( [ 'Admin' => 0, 'User' => 3 ], Resender::notifications( $form ) );
+		$this->assertSame( [ 'Admin' => Resender::token( $form, 0 ), 'User' => Resender::token( $form, 3 ) ], Resender::notifications( $form ) );
+	}
+
+	public function test_a_button_from_before_the_notifications_were_reordered_is_refused(): void {
+		$stale = $this->token( 0 );
+
+		FormRepository::register( [ 'key' => self::FORM_KEY, 'create_entries' => true, 'emails' => [ self::USER_EMAIL, self::ADMIN_EMAIL ] ] );
+
+		$this->assertSame( ResendOutcome::Unavailable, Resender::resend( self::ENTRY_ID, $stale ) );
+		$this->assertSame( [], $this->sent );
+	}
+
+	private function token( int $index ): string {
+		return Resender::token( FormRepository::find( self::FORM_KEY ), $index );
 	}
 }

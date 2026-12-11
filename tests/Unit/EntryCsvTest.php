@@ -37,6 +37,8 @@ class EntryCsvTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
+		Functions\when( 'metadata_exists' )->justReturn( true );
+
 		Functions\stubTranslationFunctions();
 		Functions\when( 'get_post_meta' )->justReturn( '2026-03-04 05:06:07' );
 		Functions\when( 'get_date_from_gmt' )->alias( fn ( string $date, string $format ) => "local {$date}" );

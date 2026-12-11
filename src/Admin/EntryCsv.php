@@ -46,10 +46,17 @@ final class EntryCsv {
 		$cells = [ (string) $entry->ID, self::submitted( $entry ) ];
 
 		foreach ( $fields as $field ) {
-			array_push( $cells, ...self::cells( $field, acf_get_value( $entry->ID, $field ) ) );
+			array_push( $cells, ...self::cells( $field, self::stored( $entry->ID, $field ) ) );
 		}
 
 		return $cells;
+	}
+
+	/**
+	 * A field added after the entry was saved has nothing stored, and must not export its default as an answer.
+	 */
+	private static function stored( int $entry_id, array $field ): mixed {
+		return metadata_exists( 'post', $entry_id, (string) ( $field['name'] ?? '' ) ) ? acf_get_value( $entry_id, $field ) : null;
 	}
 
 	private static function exported( array $fields ): array {

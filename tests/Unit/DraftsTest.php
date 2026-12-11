@@ -19,6 +19,8 @@ class DraftsTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
+		Functions\when( 'get_current_user_id' )->justReturn( 3 );
+
 		Functions\stubTranslationFunctions();
 		Functions\when( 'plugins_url' )->alias( fn( string $path ) => 'https://example.test/wp-content/plugins/tomorrow-forms/' . $path );
 		Functions\when( 'add_query_arg' )->alias( fn( string $key, string $value, string $url ) => "{$url}?{$key}={$value}" );
@@ -90,6 +92,18 @@ class DraftsTest extends TestCase {
 		Filters\expectApplied( Drafts::DAYS_FILTER )->andReturn( 0 );
 
 		$this->assertSame( '1', Drafts::addAttributes( [], self::SAVING_FORM )['data-draft-days'] );
+	}
+
+	public function test_a_draft_is_scoped_to_the_person_and_what_they_are_editing(): void {
+		$scope = fn ( array $args ): string => Drafts::addAttributes( [], self::SAVING_FORM, $args )['data-draft-scope'];
+
+		$this->assertSame( $scope( [ 'post' => 41 ] ), $scope( [ 'post' => 41 ] ) );
+		$this->assertNotSame( $scope( [ 'post' => 41 ] ), $scope( [ 'post' => 42 ] ) );
+		$this->assertNotSame( $scope( [] ), $scope( [ 'user' => 'current' ] ) );
+
+		Functions\when( 'get_current_user_id' )->justReturn( 8 );
+
+		$this->assertNotSame( substr( md5( '3|41|' ), 0, 12 ), $scope( [ 'post' => 41 ] ) );
 	}
 
 	public function test_attributes_that_are_not_an_array_are_left_alone(): void {

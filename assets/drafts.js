@@ -350,7 +350,7 @@ export const setupDrafts = (form, api) => {
     const drafts = {
         form,
         api,
-        key: `${STORAGE_PREFIX}:${form.dataset.key}:${globalThis.location?.pathname ?? ''}`,
+        key: [STORAGE_PREFIX, form.dataset.key, form.dataset.draftScope, globalThis.location?.pathname ?? ''].filter((part) => part !== undefined).join(':'),
         days: draftDays(form),
         pristine: snapshot(form, api.paging),
         timer: null,

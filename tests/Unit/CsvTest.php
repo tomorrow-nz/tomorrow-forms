@@ -44,4 +44,10 @@ class CsvTest extends TestCase {
 			stream_get_contents( $stream )
 		);
 	}
+
+	public function test_a_formula_behind_leading_spaces_is_still_guarded(): void {
+		$this->assertSame( "'  =1+1", Csv::cell( '  =1+1' ) );
+		$this->assertSame( "'\n@SUM(A1)", Csv::cell( "\n@SUM(A1)" ) );
+		$this->assertSame( '  plain', Csv::cell( '  plain' ) );
+	}
 }

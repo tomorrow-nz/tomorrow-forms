@@ -68,19 +68,26 @@ final class FillTime {
 	 */
 	public static function check( mixed $form ): void {
 		$submission = Forms::submission();
-		$rendered   = $submission?->args[ self::SIGNED_ARG ] ?? null;
+		$seconds    = self::seconds( $form );
 
-		if ( null === $submission || ! is_int( $rendered ) ) {
-			return;
-		}
-
-		$elapsed = time() - $rendered;
-
-		if ( $elapsed < 0 || $elapsed > self::MAX_AGE_SECONDS || $elapsed >= self::seconds( $form ) ) {
+		if ( null === $submission || $seconds < 1 || self::tookLongEnough( $submission->args[ self::SIGNED_ARG ] ?? null, $seconds ) ) {
 			return;
 		}
 
 		$submission->addError( __( 'Your submission could not be sent. Please try again.', 'tomorrow-forms' ) );
+	}
+
+	/**
+	 * A token with no render time was issued before the limit was set, and is refused like one that is too fast.
+	 */
+	private static function tookLongEnough( mixed $rendered, int $seconds ): bool {
+		if ( ! is_int( $rendered ) ) {
+			return false;
+		}
+
+		$elapsed = time() - $rendered;
+
+		return $elapsed < 0 || $elapsed > self::MAX_AGE_SECONDS || $elapsed >= $seconds;
 	}
 
 	private static function seconds( mixed $form ): int {

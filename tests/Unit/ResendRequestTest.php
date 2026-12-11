@@ -5,6 +5,8 @@ namespace Tomorrow\Tests\Unit;
 use Brain\Monkey\Actions;
 use Brain\Monkey\Functions;
 use RuntimeException;
+use Tomorrow\Forms\Resender;
+use Tomorrow\Forms\FormRepository;
 use Tomorrow\Forms\Admin\ResendRequest;
 use Tomorrow\Forms\Emails;
 
@@ -14,7 +16,7 @@ class ResendRequestTest extends DeliveryTestCase {
 		parent::setUp();
 
 		$_SERVER['REQUEST_METHOD'] = 'POST';
-		$_POST                     = [ 'entry_id' => (string) self::ENTRY_ID, 'notification' => '0' ];
+		$_POST                     = [ 'entry_id' => (string) self::ENTRY_ID, 'notification' => Resender::token( FormRepository::find( self::FORM_KEY ), 0 ) ];
 
 		Actions\expectDone( Emails::SEND )->zeroOrMoreTimes()->whenHappen( Emails::send( ... ) );
 		Functions\when( 'absint' )->alias( fn ( mixed $value ): int => abs( (int) $value ) );

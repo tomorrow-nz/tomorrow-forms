@@ -37,7 +37,7 @@ final class EntrySubmission {
 
 		$form_key = get_post_meta( $entry_id, Entries::FORM_META, true );
 
-		return FormRepository::isKey( $form_key ) ? FormRepository::find( $form_key ) : null;
+		return FormRepository::isKey( $form_key ) ? FormRepository::findStored( $form_key ) : null;
 	}
 
 	/**
@@ -47,8 +47,31 @@ final class EntrySubmission {
 		return FieldType::Password->value !== $field['type'] && metadata_exists( 'post', $entry_id, $field['name'] );
 	}
 
+	/**
+	 * Meta comes back as text; a switch is put back as the number a live submission carries, so email rules read it the same.
+	 */
+	private static function typed( array $field, mixed $value ): mixed {
+		if ( FieldType::TrueFalse->value === $field['type'] ) {
+			return (int) $value;
+		}
+
+		if ( FieldType::Group->value !== $field['type'] || ! is_array( $value ) ) {
+			return $value;
+		}
+
+		foreach ( (array) ( $field['sub_fields'] ?? [] ) as $sub_field ) {
+			foreach ( [ $sub_field['key'], $sub_field['name'] ] as $index ) {
+				if ( array_key_exists( $index, $value ) ) {
+					$value[ $index ] = self::typed( $sub_field, $value[ $index ] );
+				}
+			}
+		}
+
+		return $value;
+	}
+
 	private static function withStored( array $field, int $entry_id ): array {
-		$field['_input'] = acf_get_value( $entry_id, $field );
+		$field['_input'] = self::typed( $field, acf_get_value( $entry_id, $field ) );
 		$field['value']  = acf_format_value( $field['_input'], $entry_id, $field );
 
 		return $field;

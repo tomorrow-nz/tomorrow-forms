@@ -89,9 +89,9 @@ class FillTimeTest extends TestCase {
 		$this->assertFalse( $this->submit( self::TIMED_FORM, time() + 30 )->failed() );
 	}
 
-	public function test_a_render_without_a_signed_time_passes(): void {
-		$this->assertFalse( $this->submit( self::TIMED_FORM, null )->failed() );
-		$this->assertFalse( $this->submit( self::TIMED_FORM, (string) time() )->failed() );
+	public function test_a_token_issued_without_a_time_is_refused_once_a_limit_is_set(): void {
+		$this->assertTrue( $this->submit( self::TIMED_FORM, null )->failed() );
+		$this->assertTrue( $this->submit( self::TIMED_FORM, (string) time() )->failed() );
 	}
 
 	public function test_turning_the_setting_off_lets_earlier_renders_through(): void {

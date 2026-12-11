@@ -27,10 +27,12 @@ final class Drafts {
 
 	const SCRIPT_PATH = 'assets/drafts.js';
 
+	const SCOPE_LENGTH = 12;
+
 	public static function init(): void {
 		add_filter( 'af/form/settings_fields', [ self::class, 'addFormField' ] );
 		add_filter( 'af/form/from_post', [ self::class, 'load' ], 10, 2 );
-		add_filter( 'af/form/attributes', [ self::class, 'addAttributes' ], 10, 2 );
+		add_filter( 'af/form/attributes', [ self::class, 'addAttributes' ], 10, 3 );
 		add_action( 'af/form/enqueue', [ self::class, 'enqueue' ] );
 	}
 
@@ -60,19 +62,29 @@ final class Drafts {
 	/**
 	 * The form attributes the script reads to keep and restore a draft.
 	 */
-	public static function addAttributes( mixed $attributes, mixed $form ): mixed {
+	public static function addAttributes( mixed $attributes, mixed $form, mixed $args = [] ): mixed {
 		if ( ! is_array( $attributes ) || ! self::isOn( $form ) ) {
 			return $attributes;
 		}
 
 		$attributes['data-drafts-module'] = self::moduleUrl();
 		$attributes['data-draft-days']    = (string) self::days( $form );
+		$attributes['data-draft-scope']   = self::scope( is_array( $args ) ? $args : [] );
 		$attributes['data-draft-labels']  = [
 			'restored'  => __( 'We restored what you had entered.', 'tomorrow-forms' ),
 			'startOver' => __( 'Start over', 'tomorrow-forms' ),
 		];
 
 		return $attributes;
+	}
+
+	/**
+	 * Keeps one person's draft, or the draft of one edited post or user, from filling the form for another.
+	 */
+	private static function scope( array $args ): string {
+		$target = array_map( fn ( string $name ): string => is_scalar( $args[ $name ] ?? null ) ? (string) $args[ $name ] : '', [ 'post', 'user' ] );
+
+		return substr( md5( implode( '|', [ get_current_user_id(), ...$target ] ) ), 0, self::SCOPE_LENGTH );
 	}
 
 	public static function enqueue( mixed $form ): void {

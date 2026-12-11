@@ -26,9 +26,16 @@ final class WebhookPayload {
 			],
 			'entry_id'     => $submission->entryId,
 			'submitted_at' => gmdate( DATE_ATOM ),
-			'page_url'     => $submission->originUrl,
+			'page_url'     => self::withoutQuery( $submission->originUrl ),
 			'fields'       => self::values( $submission->fields ),
 		];
+	}
+
+	/**
+	 * A page address can carry a personal token in its query, which a receiver and its logs have no need of.
+	 */
+	private static function withoutQuery( string $url ): string {
+		return (string) strtok( $url, '?#' );
 	}
 
 	/**

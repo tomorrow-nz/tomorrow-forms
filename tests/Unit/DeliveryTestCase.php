@@ -58,6 +58,8 @@ abstract class DeliveryTestCase extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
+		Functions\when( 'get_post_stati' )->justReturn( [ 'publish' => 'publish', 'draft' => 'draft' ] );
+
 		$this->log       = [];
 		$this->sent      = [];
 		$this->entryType = 'af_entry';

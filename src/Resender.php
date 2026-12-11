@@ -13,8 +13,10 @@ final class Resender {
 
 	const ALL = 'all';
 
+	const MARK_LENGTH = 8;
+
 	/**
-	 * Send one notification, by its index in the form's Emails repeater, or all of them.
+	 * Send one notification, named by its token, or all of them.
 	 */
 	public static function resend( int $entry_id, string $notification ): ResendOutcome {
 		$submission = EntrySubmission::fromEntry( $entry_id );
@@ -35,7 +37,7 @@ final class Resender {
 	}
 
 	/**
-	 * The form's switched-on notifications that can be sent again, as name => index.
+	 * The form's switched-on notifications that can be sent again, as name => token.
 	 */
 	public static function notifications( Form $form ): array {
 		$notifications = [];
@@ -47,10 +49,17 @@ final class Resender {
 				continue;
 			}
 
-			$notifications[ $name ] ??= $index;
+			$notifications[ $name ] ??= self::token( $form, (int) $index );
 		}
 
 		return $notifications;
+	}
+
+	/**
+	 * What a Send again button submits: the notification's place in the form and a mark of its name, so a list that was reordered or renamed since the screen loaded is not sent from.
+	 */
+	public static function token( Form $form, int $index ): string {
+		return $index . '-' . substr( md5( (string) ( $form->emails[ $index ]['name'] ?? '' ) ), 0, self::MARK_LENGTH );
 	}
 
 	private static function exists( Form $form, string $notification ): bool {
@@ -58,7 +67,15 @@ final class Resender {
 			return (bool) $form->emails;
 		}
 
-		return ctype_digit( $notification ) && is_array( $form->emails[ (int) $notification ] ?? null );
+		$index = self::index( $notification );
+
+		return null !== $index && is_array( $form->emails[ $index ] ?? null ) && hash_equals( self::token( $form, $index ), $notification );
+	}
+
+	private static function index( string $notification ): ?int {
+		$index = strstr( $notification, '-', true );
+
+		return false !== $index && ctype_digit( $index ) ? (int) $index : null;
 	}
 
 	private static function send( Submission $submission, string $notification ): void {
@@ -68,7 +85,7 @@ final class Resender {
 			return;
 		}
 
-		$email = $submission->form->emails[ (int) $notification ];
+		$email = $submission->form->emails[ self::index( $notification ) ];
 
 		do_action( Emails::SEND, $email, $submission->form->toArray(), $submission->fields, $submission->args );
 	}

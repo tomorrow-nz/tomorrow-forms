@@ -74,7 +74,7 @@ final class EntriesExport {
 		}
 
 		$form_key = EntriesList::requestedForm();
-		$form     = '' === $form_key ? null : FormRepository::find( $form_key );
+		$form     = '' === $form_key ? null : FormRepository::findStored( $form_key );
 
 		if ( ! $form ) {
 			wp_die(
@@ -103,7 +103,7 @@ final class EntriesExport {
 		do {
 			$entries = get_posts( [ 'paged' => $page++ ] + $query );
 
-			foreach ( $entries as $entry ) {
+			foreach ( array_filter( $entries, self::mayRead( ... ) ) as $entry ) {
 				Csv::write( $stream, EntryCsv::row( $entry, $fields ) );
 			}
 
@@ -155,6 +155,10 @@ final class EntriesExport {
 		self::write( $stream, $form, self::query( $form ) );
 
 		fclose( $stream );
+	}
+
+	private static function mayRead( object $entry ): bool {
+		return current_user_can( 'read_post', $entry->ID );
 	}
 
 	private static function filename( Form $form ): string {

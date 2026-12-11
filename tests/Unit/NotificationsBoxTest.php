@@ -25,9 +25,9 @@ class NotificationsBoxTest extends DeliveryTestCase {
 		$html = $this->render();
 
 		$this->assertMatchesRegularExpression( '/10:00:00.*User.*09:00:00/s', $html );
-		$this->assertSame( 1, substr_count( $html, 'value="0">Send again' ) );
-		$this->assertSame( 1, substr_count( $html, 'value="1">Send again' ) );
-		$this->assertMatchesRegularExpression( '/10:00:00 as j F Y g:i a.*Failed.*Could not &lt;b&gt;connect&lt;\/b&gt;.*value="0">Send again/s', $html );
+		$this->assertSame( 1, preg_match_all( '/value="0-[a-f0-9]{8}">Send again/', $html ) );
+		$this->assertSame( 1, preg_match_all( '/value="1-[a-f0-9]{8}">Send again/', $html ) );
+		$this->assertMatchesRegularExpression( '/10:00:00 as j F Y g:i a.*Failed.*Could not &lt;b&gt;connect&lt;\/b&gt;.*value="0-[a-f0-9]{8}">Send again/s', $html );
 		$this->assertStringContainsString( '<button type="submit" class="button" form="tomorrow-forms-resend" name="notification" value="all">Resend all</button>', $html );
 	}
 

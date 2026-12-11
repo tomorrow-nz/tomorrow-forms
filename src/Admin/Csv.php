@@ -17,6 +17,8 @@ final class Csv {
 
 	const FORMULA_GUARD = "'";
 
+	const IGNORED_LEAD = " \n\0\x0B";
+
 	const EOL = "\r\n";
 
 	public static function start( $stream ): void {
@@ -30,7 +32,9 @@ final class Csv {
 	public static function cell( mixed $value ): string {
 		$value = is_scalar( $value ) ? (string) $value : '';
 
-		if ( '' === $value || ! in_array( $value[0], self::FORMULA_STARTS, true ) ) {
+		$first = ltrim( $value, self::IGNORED_LEAD )[0] ?? '';
+
+		if ( ! in_array( $first, self::FORMULA_STARTS, true ) && ! in_array( $value[0] ?? '', self::FORMULA_STARTS, true ) ) {
 			return $value;
 		}
 

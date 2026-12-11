@@ -117,7 +117,7 @@ final class NotificationsBox {
 		];
 	}
 
-	private static function renderRow( array $row, ?int $index ): void {
+	private static function renderRow( array $row, ?string $token ): void {
 		printf(
 			'<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
 			esc_html( $row['email'] ),
@@ -125,7 +125,7 @@ final class NotificationsBox {
 			esc_html( $row['subject'] ?: '—' ),
 			esc_html( self::time( $row['date'] ) ),
 			self::status( $row ),
-			null === $index ? '' : self::button( (string) $index, __( 'Send again', 'tomorrow-forms' ) )
+			null === $token ? '' : self::button( $token, __( 'Send again', 'tomorrow-forms' ) )
 		);
 	}
 
