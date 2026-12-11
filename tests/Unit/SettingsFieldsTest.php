@@ -37,6 +37,7 @@ class SettingsFieldsTest extends TestCase {
 		'field_form_email_recipient_field'  => 'recipient_field',
 		'field_form_email_recipient_custom' => 'recipient_custom',
 		'field_form_email_from'             => 'from',
+		'field_form_email_reply_to'         => 'reply_to',
 		'field_form_email_subject'          => 'subject',
 		'field_form_email_content'          => 'content',
 	];

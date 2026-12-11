@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.3 (2026-12-11)
+
+- Added: A Reply to address on each notification email, which takes merge tags
+- Fixed: Auto-updates are on by default but can now be switched off from the Plugins list
+- Fixed: The "View details" link was missing from the Plugins list straight after an update or a fresh install
+
 ## 0.18.2 (2026-12-11)
 
 - Added: Description, installation notes and changelog in the plugin's "View details" window

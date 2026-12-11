@@ -141,6 +141,18 @@ class UpdaterTest extends TestCase {
 		$this->assertArrayHasKey( 'changelog', $details->sections );
 	}
 
+	public function test_the_plugin_stays_listed_so_view_details_shows_straight_after_an_update(): void {
+		$updates = Updater::keepListed( (object) [ 'response' => [], 'no_update' => [] ] );
+
+		$this->assertSame( 'tomorrow-forms', $updates->no_update[ self::FILE ]->slug );
+		$this->assertSame( '0.0.1', $updates->no_update[ self::FILE ]->new_version );
+
+		$pending = (object) [ 'response' => [ self::FILE => (object) [ 'new_version' => '9.9.9' ] ], 'no_update' => [] ];
+
+		$this->assertSame( [], Updater::keepListed( $pending )->no_update );
+		$this->assertFalse( Updater::keepListed( false ) );
+	}
+
 	public function test_markdown_is_escaped_before_it_is_marked_up(): void {
 		$html = Markdown::toHtml( "## Title <b>\n\nSome `code` and **bold** [link](https://example.test/a?b=1&c=2) <script>x</script>\n\n- one\n- two\n\n```php\necho '<p>';\n```" );
 
@@ -150,12 +162,40 @@ class UpdaterTest extends TestCase {
 		$this->assertStringContainsString( '<pre><code>echo &#039;&lt;p&gt;&#039;;</code></pre>', $html );
 	}
 
-	public function test_releases_install_by_themselves_unless_a_site_says_no(): void {
-		$this->assertTrue( Updater::autoUpdate( null, (object) [ 'plugin' => self::FILE ] ) );
-		$this->assertNull( Updater::autoUpdate( null, (object) [ 'plugin' => 'akismet/akismet.php' ] ) );
+	public function test_auto_updates_are_switched_on_once_and_then_left_to_the_toggle(): void {
+		$options = [ 'auto_update_plugins' => [ 'akismet/akismet.php' ] ];
 
+		Functions\when( 'get_site_option' )->alias( function ( string $name, mixed $default = false ) use ( &$options ) {
+			return $options[ $name ] ?? $default;
+		} );
+		Functions\when( 'update_site_option' )->alias( function ( string $name, mixed $value ) use ( &$options ): bool {
+			$options[ $name ] = $value;
+
+			return true;
+		} );
+
+		Updater::enableOnce();
+
+		$this->assertSame( [ 'akismet/akismet.php', self::FILE ], $options['auto_update_plugins'] );
+
+		$options['auto_update_plugins'] = [];
+
+		Updater::enableOnce();
+
+		$this->assertSame( [], $options['auto_update_plugins'] );
+	}
+
+	public function test_the_toggle_decides_unless_a_theme_hooks_the_filter(): void {
+		$item = (object) [ 'plugin' => self::FILE ];
+
+		$this->assertNull( Updater::autoUpdate( null, $item ) );
+		$this->assertFalse( Updater::autoUpdate( false, $item ) );
+
+		add_filter( Updater::AUTO_UPDATE_FILTER, '__return_false' );
 		Filters\expectApplied( Updater::AUTO_UPDATE_FILTER )->andReturn( false );
 
-		$this->assertFalse( Updater::autoUpdate( true, (object) [ 'plugin' => self::FILE ] ) );
+		$this->assertFalse( Updater::autoUpdate( true, $item ) );
+		$this->assertTrue( Updater::autoUpdate( true, (object) [ 'plugin' => 'akismet/akismet.php' ] ) );
 	}
+
 }

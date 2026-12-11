@@ -184,6 +184,15 @@ final class SettingsFields {
 				'name'         => 'from',
 				'type'         => 'text',
 				'instructions' => __( 'Either an email address or "Name &lt;email address&gt;".', 'tomorrow-forms' ),
+				'wrapper'      => self::HALF,
+			],
+			[
+				'key'          => 'field_form_email_reply_to',
+				'label'        => __( 'Reply to', 'tomorrow-forms' ),
+				'name'         => 'reply_to',
+				'type'         => 'text',
+				'instructions' => __( 'Where a reply to this email goes, such as the visitor\'s email field. Leave blank to reply to the From address.', 'tomorrow-forms' ),
+				'wrapper'      => self::HALF,
 			],
 			[
 				'key'   => 'field_form_email_subject',

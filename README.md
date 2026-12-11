@@ -128,7 +128,7 @@ Every form has a honeypot. A form's Integrations tab can also turn on Google reC
 
 ### Updates
 
-The plugin updates itself from its [GitHub releases](https://github.com/tomorrow-nz/tomorrow-forms/releases): a new release shows on the Plugins screen like any other update, and installs in the background within about twelve hours. Pre-releases are ignored, so a version can be tried on staging before it reaches other sites. To keep a site on manual updates:
+The plugin updates itself from its [GitHub releases](https://github.com/tomorrow-nz/tomorrow-forms/releases): a new release shows on the Plugins screen like any other update, and installs in the background within about twelve hours. Pre-releases are ignored, so a version can be tried on staging before it reaches other sites. Auto-updates are switched on when the plugin first runs and can be turned off with the usual toggle on the Plugins screen. To decide it in code instead, which locks the toggle:
 
 ```php
 add_filter( 'tomorrow/forms/auto_update', '__return_false' );

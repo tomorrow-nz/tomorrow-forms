@@ -153,8 +153,14 @@ final class Emails {
 		$headers      = [ "Content-type: {$content_type}" ];
 		$from         = self::oneLine( MergeTags::resolveWith( (string) ( $email['from'] ?? '' ), $fields ) );
 
+		$reply_to     = self::oneLine( MergeTags::resolveWith( (string) ( $email['reply_to'] ?? '' ), $fields ) );
+
 		if ( '' !== $from ) {
 			$headers[] = "From: {$from}";
+		}
+
+		if ( '' !== $reply_to ) {
+			$headers[] = "Reply-To: {$reply_to}";
 		}
 
 		return (array) Hooks::filter( 'af/form/email/headers', $form, $headers, $email, $form->toArray(), $fields );

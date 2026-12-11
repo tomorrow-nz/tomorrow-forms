@@ -69,6 +69,12 @@ class EmailsTest extends TestCase {
 		$this->assertSame( [], $this->sent );
 	}
 
+	public function test_a_reply_to_address_is_resolved_and_kept_to_one_line(): void {
+		$this->send( [ 'reply_to' => "{field:email}\r\nBcc: x@example.com" ] + self::EMAIL );
+
+		$this->assertSame( 'Reply-To: ada@example.com Bcc: x@example.com', $this->sent[0][3][2] );
+	}
+
 	public function test_the_recipient_can_come_from_a_field(): void {
 		$this->send( [ 'recipient_type' => 'field', 'recipient_field' => 'field_email' ] + self::EMAIL );
 

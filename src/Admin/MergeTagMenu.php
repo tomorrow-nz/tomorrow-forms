@@ -22,6 +22,7 @@ final class MergeTagMenu {
 		'field_form_email_content'          => FieldScope::All,
 		'field_form_email_recipient_custom' => FieldScope::Stringable,
 		'field_form_email_from'             => FieldScope::Stringable,
+		'field_form_email_reply_to'         => FieldScope::Stringable,
 		'field_form_email_subject'          => FieldScope::Stringable,
 	];
 

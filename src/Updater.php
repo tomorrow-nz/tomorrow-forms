@@ -33,12 +33,18 @@ final class Updater {
 
 	const AUTO_UPDATE_FILTER = 'tomorrow/forms/auto_update';
 
+	const AUTO_UPDATES_OPTION = 'auto_update_plugins';
+
+	const ENABLED_OPTION = 'tomorrow_forms_auto_update_enabled';
+
 	const DESCRIBED = [ 'Usage', 'Styling', 'Date picker', 'Compatibility' ];
 
 	public static function init(): void {
 		add_filter( 'update_plugins_' . self::HOST, [ self::class, 'check' ], 10, 3 );
 		add_filter( 'plugins_api', [ self::class, 'details' ], 10, 3 );
+		add_filter( 'site_transient_update_plugins', [ self::class, 'keepListed' ] );
 		add_filter( 'auto_update_plugin', [ self::class, 'autoUpdate' ], 10, 2 );
+		add_action( 'admin_init', [ self::class, 'enableOnce' ] );
 	}
 
 	/**
@@ -65,6 +71,32 @@ final class Updater {
 	}
 
 	/**
+	 * WordPress drops a plugin from its update list once it has updated, and with it the "View details" link, until the next check; keep it listed as up to date.
+	 */
+	public static function keepListed( mixed $updates ): mixed {
+		$file = self::file();
+
+		if ( ! is_object( $updates ) || isset( $updates->response[ $file ] ) || isset( $updates->no_update[ $file ] ) ) {
+			return $updates;
+		}
+
+		$version = self::header()['version'];
+
+		$updates->no_update          = (array) ( $updates->no_update ?? [] );
+		$updates->no_update[ $file ] = (object) [
+			'id'          => 'https://' . self::HOST . '/' . self::REPOSITORY,
+			'slug'        => self::SLUG,
+			'plugin'      => $file,
+			'version'     => $version,
+			'new_version' => $version,
+			'url'         => 'https://' . self::HOST . '/' . self::REPOSITORY,
+			'package'     => '',
+		];
+
+		return $updates;
+	}
+
+	/**
 	 * Fill the "View details" window from the plugin's own README and changelog, since WordPress.org knows nothing of it.
 	 */
 	public static function details( mixed $result, mixed $action, mixed $args ): mixed {
@@ -73,7 +105,7 @@ final class Updater {
 		}
 
 		$release = self::latest();
-		$header  = get_file_data( Forms::path( Forms::PLUGIN_FILE ), [ 'version' => 'Version', 'php' => 'Requires PHP', 'author' => 'Author', 'author_uri' => 'Author URI' ] );
+		$header  = self::header();
 		$readme  = self::read( 'README.md' );
 
 		return (object) [
@@ -93,10 +125,24 @@ final class Updater {
 	}
 
 	/**
-	 * Releases install by themselves unless a site turns that off.
+	 * Turn auto-updates on once, the first time the plugin runs; after that the toggle on the Plugins screen decides.
+	 */
+	public static function enableOnce(): void {
+		if ( get_site_option( self::ENABLED_OPTION ) ) {
+			return;
+		}
+
+		$enabled = (array) get_site_option( self::AUTO_UPDATES_OPTION, [] );
+
+		update_site_option( self::AUTO_UPDATES_OPTION, array_values( array_unique( [ ...$enabled, self::file() ] ) ) );
+		update_site_option( self::ENABLED_OPTION, 1 );
+	}
+
+	/**
+	 * A theme that hooks the filter has the last word and locks the toggle; otherwise the toggle is left alone.
 	 */
 	public static function autoUpdate( mixed $update, mixed $item ): mixed {
-		if ( self::file() !== ( is_object( $item ) ? ( $item->plugin ?? '' ) : '' ) ) {
+		if ( ! has_filter( self::AUTO_UPDATE_FILTER ) || self::file() !== ( is_object( $item ) ? ( $item->plugin ?? '' ) : '' ) ) {
 			return $update;
 		}
 
@@ -176,6 +222,10 @@ final class Updater {
 		);
 
 		return implode( "\n\n", [ $intro, ...$sections ] );
+	}
+
+	private static function header(): array {
+		return get_file_data( Forms::path( Forms::PLUGIN_FILE ), [ 'version' => 'Version', 'php' => 'Requires PHP', 'author' => 'Author', 'author_uri' => 'Author URI' ] );
 	}
 
 	private static function changelog(): string {
