@@ -51,6 +51,7 @@ final class Repeaters {
 			'placeholder'  => self::placeholder( $repeater ),
 			'button_label' => ( $repeater['button_label'] ?? '' ) ?: __( 'Add Row', 'tomorrow-forms' ),
 			'remove_label' => __( 'Remove row', 'tomorrow-forms' ),
+			'move_label'   => __( 'Move row: drag, or use the up and down arrow keys', 'tomorrow-forms' ),
 		];
 	}
 

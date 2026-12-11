@@ -1,10 +1,11 @@
 {% autoescape 'html' %}
 {% set remove %}<button type="button" class="af-row-remove" aria-label="{{ repeater.remove_label }}">&times;</button>{% endset %}
-{% set blank %}<div class="af-row"><div class="af-row-fields acf-fields">{{ blank_row|raw }}</div>{{ remove }}</div>{% endset %}
+{% set handle %}<button type="button" class="af-row-handle" aria-label="{{ repeater.move_label }}"><span class="af-row-grip" aria-hidden="true"></span></button>{% endset %}
+{% set blank %}<div class="af-row">{{ handle }}<div class="af-row-fields acf-fields">{{ blank_row|raw }}</div>{{ remove }}</div>{% endset %}
 <div class="af-repeater" data-min="{{ repeater.min }}" data-max="{{ repeater.max }}" data-placeholder="{{ repeater.placeholder }}" data-row="{{ (blank ~ '')|e('html') }}">
 	<div class="af-rows">
 		{% for row in rows %}
-			<div class="af-row"><div class="af-row-fields acf-fields">{{ row|raw }}</div>{{ remove }}</div>
+			<div class="af-row">{{ handle }}<div class="af-row-fields acf-fields">{{ row|raw }}</div>{{ remove }}</div>
 		{% endfor %}
 	</div>
 	<button type="button" class="af-row-add">{{ repeater.button_label }}</button>

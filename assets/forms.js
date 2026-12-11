@@ -37,6 +37,7 @@ const CALCULATE_DELAY = 150;
 
 const ROW = '.af-row';
 const REPEATER = '.af-repeater';
+const DRAGGING = 'af-row-dragging';
 
 const rowsOf = (repeater) => [...repeater.querySelectorAll(':scope > .af-rows > .af-row')];
 
@@ -811,7 +812,7 @@ const markSelected = (field) => {
 };
 
 /**
- * Repeater rows: add a copy of the blank row the server printed, remove, and hold the buttons to the row limits
+ * Repeater rows: add a copy of the blank row the server printed, remove, reorder, and hold the buttons to the row limits
  */
 
 const syncRepeater = (repeater) => {
@@ -822,6 +823,7 @@ const syncRepeater = (repeater) => {
     repeater.querySelector(':scope > .af-row-add').disabled = rows.length >= max;
     rows.forEach((row) => {
         row.querySelector(':scope > .af-row-remove').disabled = rows.length <= min;
+        row.querySelector(':scope > .af-row-handle').disabled = rows.length < 2;
     });
 };
 
@@ -858,7 +860,73 @@ const onRepeaterClick = (form, event) => {
         removeRow(form, repeater, button.closest(ROW));
     }
 
+    rowsChanged(form, repeater);
+};
+
+const rowsChanged = (form, repeater) => {
     form.dispatchEvent(new CustomEvent('af:rows-changed', { bubbles: true, detail: { repeater } }));
+};
+
+// Rows post in the order they sit in the page, so moving the element is the whole reorder.
+const dragOver = (row, pointerY) => {
+    const others = rowsOf(row.closest(REPEATER)).filter((other) => other !== row);
+    const below = others.find((other) => {
+        const box = other.getBoundingClientRect();
+
+        return pointerY < box.top + box.height / 2;
+    });
+
+    if (below) {
+        below.before(row);
+    } else {
+        others.at(-1)?.after(row);
+    }
+};
+
+const onRowDrag = (form, event) => {
+    const handle = event.target.closest?.('.af-row-handle');
+    const row = handle?.closest(ROW);
+
+    if (!row || handle.disabled || event.button > 0) {
+        return;
+    }
+
+    const move = (moved) => dragOver(row, moved.clientY);
+    const drop = () => {
+        row.classList.remove(DRAGGING);
+        document.removeEventListener('pointermove', move);
+        rowsChanged(form, row.closest(REPEATER));
+    };
+
+    event.preventDefault();
+    handle.focus();
+    row.classList.add(DRAGGING);
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', drop, { once: true });
+    document.addEventListener('pointercancel', drop, { once: true });
+};
+
+const onRowKey = (form, event) => {
+    const handle = event.target.closest?.('.af-row-handle');
+    const row = handle?.closest(ROW);
+    const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+
+    if (!row || !step) {
+        return;
+    }
+
+    const rows = rowsOf(row.closest(REPEATER));
+    const swap = rows[rows.indexOf(row) + step];
+
+    event.preventDefault();
+
+    if (!swap) {
+        return;
+    }
+
+    swap[step < 0 ? 'before' : 'after'](row);
+    handle.focus();
+    rowsChanged(form, row.closest(REPEATER));
 };
 
 const onInput = (form, event) => {
@@ -915,6 +983,8 @@ const setupOnLoad = () => {
     delegate('af:calculate', calculateSoon);
     delegate('click', onPageClick);
     delegate('click', onRepeaterClick);
+    delegate('pointerdown', onRowDrag);
+    delegate('keydown', onRowKey);
     delegate('submit', submit);
 
     if (document.readyState === 'loading') {

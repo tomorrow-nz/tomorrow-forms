@@ -92,7 +92,7 @@ A theme can override any template by adding a file with the same name under its 
 
 ### Repeaters
 
-A repeater shows its rows with a remove button each and an add button, held to the field's minimum and maximum. Sub-fields can be any supported type except file, image, page, calculated and password, and conditional logic works within a row. The form fires `af:rows-changed` with `detail.repeater` when a row is added or removed.
+A repeater shows its rows with a remove button each and an add button, held to the field's minimum and maximum. Rows are reordered by dragging the handle, or with the up and down arrow keys while it has focus. Sub-fields can be any supported type except file, image, page, calculated and password, and conditional logic works within a row. The form fires `af:rows-changed` with `detail.repeater` when a row is added, removed or moved.
 
 ### Editing posts and users
 

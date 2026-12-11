@@ -251,10 +251,27 @@
 }
 
 /* Repeater rows */
-:where(.af-form) .af-row {
-	display: flex;
-	align-items: flex-start;
+:where(.af-form) .af-rows {
+	display: grid;
 	gap: 8px;
+}
+
+:where(.af-form) .af-rows:not(:empty) {
+	margin-bottom: 8px;
+}
+
+:where(.af-form) .af-row {
+	align-items: stretch;
+	background: color-mix(in srgb, currentColor 3%, transparent);
+	border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+	border-radius: 6px;
+	display: flex;
+}
+
+:where(.af-form) .af-row-dragging {
+	border-color: color-mix(in srgb, currentColor 45%, transparent);
+	box-shadow: 0 6px 16px color-mix(in srgb, currentColor 12%, transparent);
+	user-select: none;
 }
 
 :where(.af-form) .af-row-fields {
@@ -263,24 +280,79 @@
 }
 
 :where(.af-form) .af-row-fields::after {
+	clear: both;
 	content: "";
 	display: block;
-	clear: both;
+}
+
+:where(.af-form) :where(.af-row-handle, .af-row-remove) {
+	appearance: none;
+	background: none;
+	border: 0;
+	color: inherit;
+	flex-shrink: 0;
+	font: inherit;
+	line-height: 1;
+	opacity: 0.45;
+	padding: 0;
+	width: 32px;
+}
+
+:where(.af-form) .af-row-handle {
+	border-right: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+	cursor: grab;
+	touch-action: none;
+}
+
+:where(.af-form) .af-row-grip {
+	background: radial-gradient(circle, currentColor 1.25px, transparent 1.75px) 0 0 / 5px 5px;
+	display: inline-block;
+	height: 15px;
+	width: 10px;
+}
+
+:where(.af-form) .af-row-dragging .af-row-handle {
+	cursor: grabbing;
 }
 
 :where(.af-form) .af-row-remove {
-	margin-top: var(--af-field-padding, 16px);
-	padding: 0 8px;
-	font-size: 20px;
-	line-height: 1.4;
-	background: none;
-	border: 0;
+	align-self: flex-start;
 	cursor: pointer;
+	font-size: 20px;
+	height: 32px;
 }
 
-:where(.af-form) :where(.af-row-remove, .af-row-add):disabled {
-	opacity: 0.4;
+:where(.af-form) :where(.af-row-handle, .af-row-remove):where(:hover, :focus-visible):not(:disabled) {
+	opacity: 1;
+}
+
+:where(.af-form) .af-row-remove:where(:hover, :focus-visible):not(:disabled) {
+	color: var(--af-error-color);
+}
+
+:where(.af-form) .af-row-add {
+	appearance: none;
+	background: none;
+	border: 1px dashed color-mix(in srgb, currentColor 35%, transparent);
+	border-radius: 6px;
+	color: inherit;
+	cursor: pointer;
+	font: inherit;
+	padding: 8px 16px;
+	width: 100%;
+}
+
+:where(.af-form) .af-row-add:where(:hover, :focus-visible):not(:disabled) {
+	border-color: currentColor;
+}
+
+:where(.af-form) .af-row-add::before {
+	content: "+ ";
+}
+
+:where(.af-form) :where(.af-row-handle, .af-row-remove, .af-row-add):disabled {
 	cursor: default;
+	opacity: 0.25;
 }
 
 /* Multi-page steps */
