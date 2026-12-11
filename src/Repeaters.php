@@ -102,6 +102,7 @@ final class Repeaters {
 		return $extra + [
 			'key'              => $repeater['key'],
 			'sub_fields'       => $repeater['sub_fields'] ?? [],
+			Groups::NO_UPLOADS => true,
 			Groups::INPUT_NAME => "{$name}[{$row_key}]",
 			Groups::ID_PATH    => "{$path}-{$row_key}",
 		];

@@ -27,6 +27,24 @@ class LiveEndpointsTest extends TestCase {
 		[ 'key' => 'field_page_b', 'name' => '', 'label' => 'Contact', 'type' => 'page' ],
 		[ 'key' => 'field_email', 'name' => 'email', 'label' => 'Email', 'type' => 'email', 'required' => 1 ],
 		[ 'key' => 'field_total', 'name' => 'total', 'label' => 'Total', 'type' => 'calculated' ],
+		[ 'key' => 'field_page_c', 'name' => '', 'label' => 'Family', 'type' => 'page' ],
+		[
+			'key'        => 'field_who',
+			'name'       => 'who',
+			'label'      => 'Who',
+			'type'       => 'group',
+			'sub_fields' => [
+				[ 'key' => 'field_first', 'name' => 'first', 'label' => 'First name', 'type' => 'text', 'required' => 1 ],
+				[ 'key' => 'field_doc', 'name' => 'doc', 'label' => 'Document', 'type' => 'file', 'required' => 1 ],
+			],
+		],
+		[
+			'key'        => 'field_kids',
+			'name'       => 'kids',
+			'label'      => 'Children',
+			'type'       => 'repeater',
+			'sub_fields' => [ [ 'key' => 'field_kid', 'name' => 'kid', 'label' => 'Child', 'type' => 'text', 'required' => 1 ] ],
+		],
 	];
 
 	public static function setUpBeforeClass(): void {
@@ -69,6 +87,16 @@ class LiveEndpointsTest extends TestCase {
 		$this->assertSame( [], $response->data['errors']['form'] );
 	}
 
+	public function test_a_page_check_reports_the_sub_fields_of_its_groups_and_rows_but_not_their_files(): void {
+		$response = PageController::validate( self::request( [ '_page' => '2', 'acf' => [ 'field_kids' => [ 'row-0' => [ 'field_kid' => '' ] ] ] ] ) );
+
+		$this->assertSame( Reply::INVALID, $response->status );
+		$this->assertSame(
+			[ 'field_first' => 'First name is required', 'field_kids/0/field_kid' => 'Child is required' ],
+			(array) $response->data['errors']['fields']
+		);
+	}
+
 	public function test_a_filled_in_page_passes_while_later_pages_are_still_empty(): void {
 		$response = PageController::validate( self::request( [ '_page' => '0', 'acf' => [ 'field_name' => 'Ada' ] ] ) );
 
@@ -88,7 +116,7 @@ class LiveEndpointsTest extends TestCase {
 	}
 
 	public function test_a_page_the_form_does_not_have_is_refused(): void {
-		foreach ( [ '2', '-1', 'x', [ '0' ] ] as $page ) {
+		foreach ( [ '3', '-1', 'x', [ '0' ] ] as $page ) {
 			$this->assertSame( Reply::BAD_REQUEST, PageController::validate( self::request( [ '_page' => $page ] ) )->status );
 		}
 	}

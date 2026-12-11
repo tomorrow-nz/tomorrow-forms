@@ -22,7 +22,7 @@ final class FieldPresenter {
 
 		$value ??= $field['value'] ?? '';
 
-		$output = match ( $field['type'] ?? '' ) {
+		$output = match ( FieldType::Custom === FieldType::of( $field['type'] ?? '' ) ? FieldType::Custom->value : ( $field['type'] ?? '' ) ) {
 			FieldType::TrueFalse->value  => self::toggle( $field, $value ),
 			FieldType::File->value,
 			FieldType::Image->value      => self::file( $value ),
@@ -30,6 +30,7 @@ final class FieldPresenter {
 			FieldType::Calculated->value => wp_kses_post( self::text( $value ) ),
 			FieldType::Group->value      => self::group( $field, $value ),
 			FieldType::Repeater->value   => self::rows( $field, $value ),
+			FieldType::Custom->value     => self::custom( $value ),
 			default                      => esc_html( self::text( $value ) ),
 		};
 
@@ -59,6 +60,13 @@ final class FieldPresenter {
 		);
 
 		return self::table( $fields );
+	}
+
+	/**
+	 * What the type's own format_value made of the value, which may be markup such as an image with a data address.
+	 */
+	private static function custom( mixed $value ): string {
+		return wp_kses( self::text( $value ), 'post', [ ...wp_allowed_protocols(), 'data' ] );
 	}
 
 	private static function rows( array $field, mixed $value ): string {

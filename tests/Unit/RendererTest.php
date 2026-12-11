@@ -440,7 +440,7 @@ class RendererTest extends TestCase {
 				'prepend' => '$',
 				'append'  => 'NZD',
 			] ),
-			$types = array_filter( FieldType::cases(), fn( FieldType $type ) => FieldType::Page !== $type )
+			$types = array_filter( FieldType::cases(), fn( FieldType $type ) => ! in_array( $type, [ FieldType::Page, FieldType::Custom ], true ) )
 		);
 
 		$html = Renderer::render( self::FORM_KEY );
@@ -547,6 +547,19 @@ class RendererTest extends TestCase {
 		$this->newPage();
 
 		return $this->query( Renderer::render( self::FORM_KEY, $args ), '//input[@id="acf-field_name"]' )->item( 0 )->getAttribute( 'value' );
+	}
+
+	public function test_a_custom_field_type_prints_its_own_control_once_the_theme_lists_it(): void {
+		Actions\expectDone( 'acf/render_field/type=signature' )->once()->whenHappen( function ( array $field ): void {
+			printf( '<input type="hidden" class="pad" id="%s" name="%s" value="%s">', $field['id'], $field['name'], $field['value'] );
+		} );
+		Filters\expectApplied( 'tomorrow/forms/custom_field_types' )->andReturn( [ 'signature' ] );
+
+		$this->fields = [ $this->field( [ 'key' => 'field_sign', 'name' => 'sign', 'type' => 'signature', 'value' => 'data:x' ] ) ];
+
+		$html = Renderer::render( self::FORM_KEY );
+
+		$this->assertCount( 1, $this->query( $html, '//div[@data-type="signature"]//input[@class="pad"][@id="acf-field_sign"][@name="acf[field_sign]"][@value="data:x"]' ) );
 	}
 
 	private function field( array $field = [] ): array {

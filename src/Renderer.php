@@ -326,7 +326,7 @@ final class Renderer {
 	private static function nested( array $field, Form $form, array $args, string $id_suffix ): array {
 		$print = fn ( array $sub_fields ): string => self::subFields( $sub_fields, $form, $args, $id_suffix );
 
-		return match ( FieldType::tryFrom( (string) $field['type'] ) ) {
+		return match ( FieldType::of( (string) $field['type'] ) ) {
 			FieldType::Group    => [ 'sub_fields' => $print( Groups::subFields( $field ) ) ],
 			FieldType::Repeater => [
 				'repeater'  => Repeaters::view( $field ),

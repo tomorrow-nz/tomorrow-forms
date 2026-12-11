@@ -109,7 +109,7 @@ final class FormSettings {
 	}
 
 	private static function canHoldAddress( array $form_field ): bool {
-		return FieldType::tryFrom( (string) $form_field['type'] )?->takesInput() ?? true;
+		return FieldType::of( (string) $form_field['type'] )?->takesInput() ?? true;
 	}
 
 	public static function linkEntries( array $field ): array {

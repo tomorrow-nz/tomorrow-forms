@@ -101,6 +101,21 @@ class UploadsTest extends TestCase {
 		$this->assertSame( 'Please choose an image.', Uploads::violation( [ 'type' => 'image' ], $this->path, 'a.png' ) );
 	}
 
+	public function test_a_file_inside_a_group_is_collected_under_its_input_name(): void {
+		$inner  = [ 'key' => 'field_inner', 'name' => 'inner', 'type' => 'group', 'sub_fields' => [ [ 'key' => 'field_cv', 'name' => 'cv', 'type' => 'file' ] ] ];
+		$fields = [ [ 'key' => 'field_docs', 'name' => 'docs', 'type' => 'group', 'sub_fields' => [ $inner, [ 'key' => 'field_note', 'name' => 'note', 'type' => 'text' ] ] ] ];
+		$files  = [
+			'name'     => [ 'field_docs' => [ 'field_inner' => [ 'field_cv' => 'cv.pdf' ], 'field_note' => 'sneaky.pdf' ] ],
+			'tmp_name' => [ 'field_docs' => [ 'field_inner' => [ 'field_cv' => '/tmp/php1' ], 'field_note' => '/tmp/php2' ] ],
+			'error'    => [ 'field_docs' => [ 'field_inner' => [ 'field_cv' => UPLOAD_ERR_OK ], 'field_note' => UPLOAD_ERR_OK ] ],
+		];
+
+		$this->assertSame(
+			[ 'acf[field_docs][field_inner][field_cv]' => [ 'name' => 'cv.pdf', 'tmp_name' => '/tmp/php1', 'error' => UPLOAD_ERR_OK ] ],
+			Uploads::collect( $fields, $files )
+		);
+	}
+
 	private static function upload( int $error ): array {
 		return [
 			'name'     => 'cv.pdf',

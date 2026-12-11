@@ -92,7 +92,7 @@ final class FieldView {
 	 * The suffix keeps ids unique when the same form is printed again on a page; the first instance has none.
 	 */
 	public static function context( array $field, string $instruction_placement, string $id_suffix = '' ): array {
-		$type         = FieldType::from( $field['type'] );
+		$type         = FieldType::of( $field['type'] );
 		$id           = self::ID_PREFIX . ( $field[ Groups::ID_PATH ] ?? $field['key'] ) . $id_suffix;
 		$instructions = wp_kses_post( (string) ( $field['instructions'] ?? '' ) );
 		$required     = ! empty( $field['required'] );
@@ -122,6 +122,7 @@ final class FieldView {
 			'layout'                => (string) ( $field['layout'] ?? 'vertical' ),
 			'picker'                => self::picker( $field, $type ),
 			'message'               => self::message( $field, $type ),
+			'custom'                => self::custom( $field, $type, $id ),
 			'prepend'               => wp_kses_post( (string) ( $field['prepend'] ?? '' ) ),
 			'append'                => wp_kses_post( (string) ( $field['append'] ?? '' ) ),
 		];
@@ -271,6 +272,28 @@ final class FieldView {
 			'max'   => (string) $range['max'],
 			'step'  => (string) $range['step'],
 		];
+	}
+
+	/**
+	 * A custom field type prints its own control, the way it does in an ACF form, under the name the form posts.
+	 */
+	private static function custom( array $field, FieldType $type, string $id ): string {
+		if ( FieldType::Custom !== $type ) {
+			return '';
+		}
+
+		ob_start();
+
+		$named = [
+			'id'    => $id,
+			'name'  => self::name( $field, $type ),
+			'value' => self::value( $field ),
+		];
+
+		// Every ACF field type prints through this hook, including ones a theme only half registers.
+		do_action( "acf/render_field/type={$field['type']}", $named + $field );
+
+		return (string) ob_get_clean();
 	}
 
 	private static function setting( array $field, string $name, mixed $fallback ): mixed {

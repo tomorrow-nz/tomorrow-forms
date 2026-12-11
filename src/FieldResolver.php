@@ -69,7 +69,7 @@ final class FieldResolver {
 	 * The only fields a submission may carry values for, calculated ones included.
 	 */
 	public static function inputs( array $fields ): array {
-		return array_values( array_filter( $fields, fn ( array $field ): bool => (bool) FieldType::tryFrom( (string) $field['type'] )?->isSubmitted() ) );
+		return array_values( array_filter( $fields, fn ( array $field ): bool => (bool) FieldType::of( (string) $field['type'] )?->isSubmitted() ) );
 	}
 
 	/**

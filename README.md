@@ -90,9 +90,17 @@ Each update fires `af:calculated` with `detail.key`, `detail.name` and `detail.v
 
 A theme can override any template by adding a file with the same name under its own `views/forms/` directory.
 
+### Custom field types
+
+A field type the theme registers with ACF itself, such as a signature pad, is shown once the theme lists it. It prints with its own `render_field()` under the name the form posts, its value is saved as posted, and emails show what its `format_value()` returns.
+
+```php
+add_filter( 'tomorrow/forms/custom_field_types', fn ( $types ) => [ ...$types, 'signature' ] );
+```
+
 ### Repeaters
 
-A repeater shows its rows with a remove button each and an add button, held to the field's minimum and maximum. Rows are reordered by dragging the handle, or with the up and down arrow keys while it has focus. Sub-fields can be any supported type except file, image, page, calculated and password, and conditional logic works within a row. The form fires `af:rows-changed` with `detail.repeater` when a row is added, removed or moved.
+A repeater shows its rows with a remove button each and an add button, held to the field's minimum and maximum. Rows are reordered by dragging the handle, or with the up and down arrow keys while it has focus. Sub-fields can be any supported type except file, image, page, calculated and password, and conditional logic works within a row. A group takes file and image fields too. The form fires `af:rows-changed` with `detail.repeater` when a row is added, removed or moved.
 
 ### Editing posts and users
 

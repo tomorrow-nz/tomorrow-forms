@@ -15,7 +15,9 @@ final class Groups {
 
 	const ID_PATH = '_id_path';
 
-	const NOT_NESTED = [ FieldType::File, FieldType::Image, FieldType::Page, FieldType::Calculated, FieldType::Password ];
+	const NO_UPLOADS = '_no_uploads';
+
+	const NOT_NESTED = [ FieldType::Page, FieldType::Calculated, FieldType::Password ];
 
 	/**
 	 * The sub-fields that can be shown, each posting under the group and prefilled from the group's value.
@@ -26,7 +28,14 @@ final class Groups {
 		$path   = $group[ self::ID_PATH ] ?? $group['key'];
 		$fields = [];
 
-		foreach ( array_filter( (array) ( $group['sub_fields'] ?? [] ), self::isNestable( ... ) ) as $field ) {
+		$in_row = self::isInRow( $group );
+
+		foreach ( (array) ( $group['sub_fields'] ?? [] ) as $field ) {
+			if ( ! self::isNestable( $field, $in_row ) ) {
+				continue;
+			}
+
+			$field[ self::NO_UPLOADS ] = $in_row;
 			$field[ self::INPUT_NAME ] = "{$name}[{$field['key']}]";
 			$field[ self::ID_PATH ]    = "{$path}-{$field['key']}";
 			$field['value']            = $values[ $field['name'] ] ?? $values[ $field['key'] ] ?? $field['default_value'] ?? '';
@@ -38,18 +47,19 @@ final class Groups {
 	}
 
 	/**
-	 * Sub-fields at any depth that cannot be shown.
+	 * Sub-fields at any depth that cannot be shown; a file can sit in a group but not in a repeater row.
 	 */
 	public static function unsupported( array $group ): array {
 		$unsupported = [];
+		$in_row      = self::isInRow( $group );
 
 		foreach ( (array) ( $group['sub_fields'] ?? [] ) as $field ) {
-			if ( ! self::isNestable( $field ) ) {
+			if ( ! self::isNestable( $field, $in_row ) ) {
 				$unsupported[] = $field;
 			}
 
 			if ( FieldType::nests( $field['type'] ) ) {
-				array_push( $unsupported, ...self::unsupported( $field ) );
+				array_push( $unsupported, ...self::unsupported( [ self::NO_UPLOADS => $in_row ] + $field ) );
 			}
 		}
 
@@ -89,8 +99,16 @@ final class Groups {
 		);
 	}
 
-	private static function isNestable( array $field ): bool {
-		$type = FieldType::tryFrom( (string) $field['type'] );
+	private static function isInRow( array $group ): bool {
+		return ! empty( $group[ self::NO_UPLOADS ] ) || FieldType::Repeater->value === ( $group['type'] ?? '' );
+	}
+
+	private static function isNestable( array $field, bool $in_row ): bool {
+		$type = FieldType::of( $field['type'] );
+
+		if ( $in_row && FieldType::isUpload( $field['type'] ) ) {
+			return false;
+		}
 
 		return null !== $type && ! in_array( $type, self::NOT_NESTED, true );
 	}

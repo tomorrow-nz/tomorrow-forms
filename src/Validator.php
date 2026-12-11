@@ -15,8 +15,6 @@ final class Validator {
 
 	const INPUT_PREFIX = 'acf';
 
-	const ERROR_KEY = '_error_key';
-
 	const INPUT_NAME = '/^acf\[(field_[^\]]+)\]/';
 
 	const STORED_DATE = '/^(\d{4})(\d{2})(\d{2})$/';
@@ -31,8 +29,8 @@ final class Validator {
 	public static function validate( Submission $submission, array $uploads = [] ): void {
 		acf_reset_validation_errors();
 
-		foreach ( array_filter( self::flat( $submission->fields ), self::takesInput( ... ) ) as $field ) {
-			self::validateField( $submission, $field, $uploads[ $field['key'] ] ?? null );
+		foreach ( array_filter( Nested::flat( $submission->fields ), self::takesInput( ... ) ) as $field ) {
+			self::validateField( $submission, $field, $uploads[ $field['key'] ] ?? $uploads[ Nested::inputName( $field ) ] ?? null );
 		}
 
 		self::collectAcfErrors( $submission );
@@ -50,50 +48,16 @@ final class Validator {
 	}
 
 	private static function takesInput( array $field ): bool {
-		$type = FieldType::tryFrom( (string) $field['type'] );
+		$type = FieldType::of( (string) $field['type'] );
 
 		return FieldType::Group !== $type && (bool) $type?->takesInput();
-	}
-
-	/**
-	 * The submitted fields with each group followed by the sub-fields it shows, which are validated as fields of their own.
-	 */
-	private static function flat( array $fields, string $scope = '' ): array {
-		$flat = [];
-
-		foreach ( $fields as $field ) {
-			$flat[] = [ self::ERROR_KEY => $scope . $field['key'] ] + $field;
-
-			if ( FieldType::Group->value === $field['type'] ) {
-				array_push( $flat, ...self::flat( Groups::submitted( $field ), $scope ) );
-			}
-
-			if ( FieldType::Repeater->value === $field['type'] ) {
-				array_push( $flat, ...self::rows( $field, $scope ) );
-			}
-		}
-
-		return $flat;
-	}
-
-	/**
-	 * A sub-field in a row is addressed as repeater/row/sub-field, which is how the browser finds it again.
-	 */
-	private static function rows( array $repeater, string $scope ): array {
-		$flat = [];
-
-		foreach ( Repeaters::submitted( $repeater ) as $index => $row ) {
-			array_push( $flat, ...self::flat( $row, "{$scope}{$repeater['key']}/{$index}/" ) );
-		}
-
-		return $flat;
 	}
 
 	private static function validateField( Submission $submission, array $field, ?array $upload ): void {
 		$message = self::ownError( $field, $upload );
 
 		if ( null !== $message ) {
-			$submission->addFieldError( $field[ self::ERROR_KEY ], $message );
+			$submission->addFieldError( $field[ Nested::ERROR_KEY ], $message );
 
 			return;
 		}
@@ -107,7 +71,7 @@ final class Validator {
 			'required' => 0,
 		];
 
-		acf_validate_value( $field['_input'], $field, self::inputNameOf( $field ) );
+		acf_validate_value( $field['_input'], $field, Nested::inputName( $field ) );
 	}
 
 	private static function ownError( array $field, ?array $upload ): ?string {
@@ -144,7 +108,7 @@ final class Validator {
 	 * Fields set to take custom choices are held to their list too: the front end has no control for adding one.
 	 */
 	private static function choiceError( array $field ): ?string {
-		if ( ! in_array( FieldType::tryFrom( $field['type'] ), self::CHOICE_TYPES, true ) ) {
+		if ( ! in_array( FieldType::of( $field['type'] ), self::CHOICE_TYPES, true ) ) {
 			return null;
 		}
 
@@ -208,16 +172,12 @@ final class Validator {
 		return abs( $steps - round( $steps ) ) < self::STEP_TOLERANCE;
 	}
 
-	private static function inputNameOf( array $field ): string {
-		return $field[ Groups::INPUT_NAME ] ?? self::INPUT_PREFIX . "[{$field['key']}]";
-	}
-
 	/**
 	 * ACF keys its errors by input name; anything not tied to a submitted field becomes a form-level error.
 	 */
 	private static function collectAcfErrors( Submission $submission ): void {
-		$fields = self::flat( $submission->fields );
-		$known  = array_combine( array_map( self::inputNameOf( ... ), $fields ), array_column( $fields, self::ERROR_KEY ) );
+		$fields = Nested::flat( $submission->fields );
+		$known  = array_combine( array_map( Nested::inputName( ... ), $fields ), array_column( $fields, Nested::ERROR_KEY ) );
 
 		foreach ( acf_get_validation_errors() ?: [] as $error ) {
 			$message   = self::plain( $error['message'] ?? '' );

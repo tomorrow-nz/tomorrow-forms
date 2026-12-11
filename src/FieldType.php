@@ -31,6 +31,9 @@ enum FieldType: string {
 	case Calculated  = 'calculated';
 	case Group       = 'group';
 	case Repeater    = 'repeater';
+	case Custom      = 'custom';
+
+	const CUSTOM_TYPES_HOOK = 'tomorrow/forms/custom_field_types';
 
 	const NESTING = [ self::Group, self::Repeater ];
 
@@ -38,16 +41,29 @@ enum FieldType: string {
 
 	const WITHOUT_CONTROL = [ self::Message, self::Page, self::Calculated ];
 
+	/**
+	 * The type of an ACF field, with the types a theme registered through the custom types filter read as Custom.
+	 */
+	public static function of( mixed $type ): ?self {
+		$known = self::tryFrom( (string) $type );
+
+		if ( null !== $known && self::Custom !== $known ) {
+			return $known;
+		}
+
+		return in_array( (string) $type, (array) apply_filters( self::CUSTOM_TYPES_HOOK, [] ), true ) ? self::Custom : null;
+	}
+
 	public static function supports( string $type ): bool {
-		return null !== self::tryFrom( $type );
+		return null !== self::of( $type );
 	}
 
 	public static function isUpload( mixed $type ): bool {
-		return in_array( self::tryFrom( (string) $type ), self::UPLOADS, true );
+		return in_array( self::of( $type ), self::UPLOADS, true );
 	}
 
 	public static function nests( mixed $type ): bool {
-		return in_array( self::tryFrom( (string) $type ), self::NESTING, true );
+		return in_array( self::of( $type ), self::NESTING, true );
 	}
 
 	public function takesInput(): bool {

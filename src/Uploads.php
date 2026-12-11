@@ -16,17 +16,20 @@ final class Uploads {
 	const TOO_LARGE_ERRORS = [ UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE ];
 
 	/**
-	 * Pick the posted files that belong to the given file fields out of $_FILES['acf'], keyed by field key.
+	 * Pick the posted files that belong to the given file fields out of $_FILES['acf'], keyed by field key,
+	 * or by input name for a file field inside a group.
 	 */
 	public static function collect( array $fields, array $files ): array {
 		$uploads = [];
 
 		foreach ( $fields as $field ) {
-			$upload = self::isFileField( $field ) ? self::posted( $files, $field['key'] ) : null;
+			$upload = self::isFileField( $field ) ? self::posted( $files, [ $field['key'] ] ) : null;
 
 			if ( null !== $upload ) {
 				$uploads[ $field['key'] ] = $upload;
 			}
+
+			$uploads += self::nested( $field, $files, [ $field['key'] ] );
 		}
 
 		return $uploads;
@@ -88,10 +91,31 @@ final class Uploads {
 		return FieldType::isUpload( $field['type'] ?? '' );
 	}
 
-	private static function posted( array $files, string $key ): ?array {
-		$name  = $files['name'][ $key ] ?? null;
-		$path  = $files['tmp_name'][ $key ] ?? null;
-		$error = $files['error'][ $key ] ?? UPLOAD_ERR_NO_FILE;
+	private static function nested( array $group, array $files, array $path ): array {
+		$uploads = [];
+
+		if ( FieldType::Group->value !== ( $group['type'] ?? '' ) ) {
+			return $uploads;
+		}
+
+		foreach ( Groups::subFields( $group ) as $field ) {
+			$here   = [ ...$path, $field['key'] ];
+			$upload = self::isFileField( $field ) ? self::posted( $files, $here ) : null;
+
+			if ( null !== $upload ) {
+				$uploads[ Nested::inputName( $field ) ] = $upload;
+			}
+
+			$uploads += self::nested( $field, $files, $here );
+		}
+
+		return $uploads;
+	}
+
+	private static function posted( array $files, array $keys ): ?array {
+		$name  = self::dig( $files['name'] ?? null, $keys );
+		$path  = self::dig( $files['tmp_name'] ?? null, $keys );
+		$error = self::dig( $files['error'] ?? null, $keys ) ?? UPLOAD_ERR_NO_FILE;
 
 		if ( ! is_string( $name ) || ! is_string( $path ) || UPLOAD_ERR_NO_FILE === (int) $error ) {
 			return null;
@@ -102,6 +126,14 @@ final class Uploads {
 			'tmp_name' => $path,
 			'error'    => (int) $error,
 		];
+	}
+
+	private static function dig( mixed $value, array $keys ): mixed {
+		foreach ( $keys as $key ) {
+			$value = is_array( $value ) ? $value[ $key ] ?? null : null;
+		}
+
+		return $value;
 	}
 
 	private static function sizeViolation( array $field, int $bytes ): ?string {

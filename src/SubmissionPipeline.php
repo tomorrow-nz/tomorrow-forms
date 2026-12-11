@@ -85,7 +85,10 @@ final class SubmissionPipeline {
 	}
 
 	private static function forSubmitted( array $uploads, Submission $submission ): array {
-		return array_intersect_key( $uploads, array_column( $submission->fields, null, 'key' ) );
+		$names = array_map( Nested::inputName( ... ), Nested::flat( $submission->fields ) );
+		$keys  = array_column( $submission->fields, 'key' );
+
+		return array_filter( $uploads, fn ( string $key ): bool => in_array( $key, [ ...$keys, ...$names ], true ), ARRAY_FILTER_USE_KEY );
 	}
 
 	private static function storeUploads( Submission $submission, array $uploads ): array {
@@ -110,7 +113,53 @@ final class SubmissionPipeline {
 			$submission->fields[ $index ] = SubmissionFactory::withValue( $field, $attachment_id, $submission->form, $submission->args );
 		}
 
+		return [ ...$stored, ...self::storeNested( $submission, $uploads ) ];
+	}
+
+	/**
+	 * A file inside a group is stored the same way, then set in the group's value where its sub-field sits.
+	 */
+	private static function storeNested( Submission $submission, array $uploads ): array {
+		$stored = [];
+
+		foreach ( Nested::flat( $submission->fields ) as $field ) {
+			$upload = $uploads[ Nested::inputName( $field ) ] ?? null;
+			$path   = (array) $field[ Nested::PATH ];
+
+			if ( null === $upload || count( $path ) < 2 ) {
+				continue;
+			}
+
+			$attachment_id = Uploads::store( $upload );
+
+			if ( null === $attachment_id ) {
+				$submission->addFieldError( $field[ Nested::ERROR_KEY ], __( 'The file could not be saved. Please try again.', 'tomorrow-forms' ) );
+
+				continue;
+			}
+
+			$stored[] = $attachment_id;
+
+			self::place( $submission, $path, $attachment_id );
+		}
+
 		return $stored;
+	}
+
+	private static function place( Submission $submission, array $path, int $attachment_id ): void {
+		$index = array_search( array_shift( $path ), array_column( $submission->fields, 'key' ), true );
+		$field = $submission->fields[ $index ];
+		$input = &$field['_input'];
+
+		foreach ( $path as $key ) {
+			$input = &$input[ $key ];
+		}
+
+		$input = $attachment_id;
+
+		unset( $input );
+
+		$submission->fields[ $index ] = SubmissionFactory::withValue( $field, $field['_input'], $submission->form, $submission->args );
 	}
 
 	private static function fire( string $hook, Submission $submission ): void {

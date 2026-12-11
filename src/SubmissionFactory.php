@@ -56,7 +56,7 @@ final class SubmissionFactory {
 	 * Coerce a posted value into the shape acf_update_value() stores for the field type.
 	 */
 	public static function storable( array $field, mixed $posted ): mixed {
-		return match ( FieldType::tryFrom( (string) ( $field['type'] ?? '' ) ) ) {
+		return match ( FieldType::of( (string) ( $field['type'] ?? '' ) ) ) {
 			FieldType::File,
 			FieldType::Image      => self::REMOVE_FILE === $posted ? '' : ( self::storedFile( $field ) ?: '' ),
 			FieldType::TrueFalse  => self::text( $posted ) ? 1 : 0,

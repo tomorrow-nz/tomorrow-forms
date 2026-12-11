@@ -59,7 +59,7 @@ final class PageController {
 
 		Validator::validate( $submission );
 
-		$errors = array_intersect_key( $submission->fieldErrors, array_flip( self::checked( $page, $fields ) ) );
+		$errors = array_intersect_key( $submission->fieldErrors, array_flip( self::checked( $page, $submission ) ) );
 
 		return $errors ? Responder::invalidFields( $errors ) : new Reply( Reply::OK, [ 'valid' => true ] );
 	}
@@ -71,11 +71,15 @@ final class PageController {
 	}
 
 	/**
-	 * Files are not sent until the form is submitted, so the browser checks a required file field itself.
+	 * The error keys of the page's fields and their sub-fields. Files are not sent until the form is submitted,
+	 * so the browser checks a required file field itself.
 	 */
-	private static function checked( array $page, array $fields ): array {
-		$files = array_filter( $fields, fn ( array $field ): bool => FieldType::isUpload( $field['type'] ) );
+	private static function checked( array $page, Submission $submission ): array {
+		$on_page = array_filter(
+			Nested::flat( $submission->fields ),
+			fn ( array $field ): bool => in_array( $field[ Nested::ROOT ], $page['keys'], true ) && ! FieldType::isUpload( $field['type'] )
+		);
 
-		return array_diff( $page['keys'], array_column( $files, 'key' ) );
+		return array_column( $on_page, Nested::ERROR_KEY );
 	}
 }
