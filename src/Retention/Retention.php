@@ -84,10 +84,15 @@ final class Retention {
 
 		do_action( self::EXPIRING_HOOK, $entry_id, $form_key );
 
+		// The entry goes first: when something vetoes its deletion, its files stay with it.
+		if ( ! wp_delete_post( $entry_id, true ) ) {
+			return false;
+		}
+
 		foreach ( $attachment_ids as $attachment_id ) {
 			wp_delete_attachment( $attachment_id, true );
 		}
 
-		return (bool) wp_delete_post( $entry_id, true );
+		return true;
 	}
 }

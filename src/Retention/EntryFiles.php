@@ -19,6 +19,8 @@ final class EntryFiles {
 
 	const UNATTACHED = 0;
 
+	const FILE_META = '_wp_attached_file';
+
 	/**
 	 * Record the attachments this request's submission stored on the entry it created.
 	 */
@@ -83,13 +85,39 @@ final class EntryFiles {
 	 * Attachments any post, user or term meta holds as its value or in a serialized list (as a string or a number), such as a featured image or a field the editing feature copied.
 	 */
 	private static function referenced( array $attachment_ids, array $ignored_posts ): array {
+		global $wpdb;
+
 		$values = [
 			...self::metaValues( 'postmeta', $attachment_ids, 'post_id', $ignored_posts ),
 			...self::metaValues( 'usermeta', $attachment_ids ),
 			...self::metaValues( 'termmeta', $attachment_ids ),
 		];
+		$placed = array_filter( $attachment_ids, self::isInContent( ... ) );
 
-		return array_values( array_filter( $attachment_ids, fn( int $attachment_id ): bool => self::isIn( $attachment_id, $values ) ) );
+		// A lookup that failed proves nothing, so every file is kept.
+		if ( '' !== (string) ( $wpdb->last_error ?? '' ) ) {
+			return $attachment_ids;
+		}
+
+		return array_values( array_filter( $attachment_ids, fn( int $attachment_id ): bool => in_array( $attachment_id, $placed, true ) || self::isIn( $attachment_id, $values ) ) );
+	}
+
+	/**
+	 * Whether any post's content shows the file, by its image class or its path, as a block or the editor inserts it.
+	 */
+	private static function isInContent( int $attachment_id ): bool {
+		global $wpdb;
+
+		$file     = (string) get_post_meta( $attachment_id, self::FILE_META, true );
+		$patterns = array_filter( [ "wp-image-{$attachment_id}", '' === $file ? '' : preg_replace( '/\.[^.\/]+$/', '', $file ) ] );
+		$likes    = implode( ' OR ', array_fill( 0, count( $patterns ), 'post_content LIKE %s' ) );
+
+		return (bool) $wpdb->get_col( $wpdb->prepare(
+			"SELECT ID FROM {$wpdb->posts} WHERE post_type NOT IN (%s, %s) AND ( {$likes} ) LIMIT 1",
+			self::ATTACHMENT,
+			'revision',
+			...array_map( fn( string $pattern ): string => '%' . $wpdb->esc_like( $pattern ) . '%', array_values( $patterns ) )
+		) );
 	}
 
 	private static function metaValues( string $table, array $attachment_ids, string $owner_column = '', array $ignored = [] ): array {

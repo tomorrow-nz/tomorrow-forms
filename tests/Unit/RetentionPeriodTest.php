@@ -22,6 +22,7 @@ class RetentionPeriodTest extends TestCase {
 		Functions\when( 'get_field' )->alias( fn( string $selector, mixed $post_id = false ) => Period::SITE_FIELD === $selector && 'options' === $post_id ? $this->site : null );
 		Functions\when( 'wp_parse_args' )->alias( fn( array $args, array $defaults ) => array_merge( $defaults, $args ) );
 		Functions\when( 'wp_cache_get' )->justReturn( false );
+		Functions\when( 'get_post_stati' )->justReturn( [ 'publish' => 'publish', 'draft' => 'draft', 'archived' => 'archived' ] );
 		Functions\when( 'get_posts' )->justReturn( [] );
 	}
 

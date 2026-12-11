@@ -26,7 +26,7 @@ class RetentionFilesTest extends TestCase {
 
 		$this->recorded   = [];
 		$this->posts      = [];
-		$this->references = [ 'wp_postmeta' => [], 'wp_usermeta' => [], 'wp_termmeta' => [] ];
+		$this->references = [ 'wp_postmeta' => [], 'wp_usermeta' => [], 'wp_termmeta' => [], 'wp_posts' => [] ];
 		$this->queries    = [];
 
 		Functions\when( 'get_post_meta' )->alias( fn( int $post_id, string $key ) => EntryFiles::META === $key ? ( $this->recorded[ $post_id ] ?? '' ) : '' );
@@ -36,6 +36,8 @@ class RetentionFilesTest extends TestCase {
 		$wpdb->postmeta = 'wp_postmeta';
 		$wpdb->usermeta = 'wp_usermeta';
 		$wpdb->termmeta = 'wp_termmeta';
+		$wpdb->posts    = 'wp_posts';
+		$wpdb->last_error = '';
 
 		$wpdb->shouldReceive( 'esc_like' )->andReturnArg( 0 );
 		$wpdb->shouldReceive( 'prepare' )->andReturnUsing( function ( string $sql, mixed ...$values ): string {
@@ -102,9 +104,27 @@ class RetentionFilesTest extends TestCase {
 			'wp_postmeta' => [ '7', 'a:2:{i:0;s:2:"12";i:1;s:1:"8";}' ],
 			'wp_usermeta' => [ 'a:1:{i:0;i:9;}' ],
 			'wp_termmeta' => [],
+			'wp_posts'    => [],
 		];
 
 		$this->assertSame( [ 40 => [ 10 ] ], EntryFiles::deletable( [ 40 ] ) );
+	}
+
+	public function test_an_upload_placed_in_a_posts_content_is_kept(): void {
+		$this->recorded            = [ 40 => [ 7 ] ];
+		$this->posts               = [ 7 => self::attachment() ];
+		$this->references['wp_posts'] = [ 91 ];
+
+		$this->assertSame( [], EntryFiles::deletable( [ 40 ] ) );
+	}
+
+	public function test_every_upload_is_kept_when_a_lookup_fails(): void {
+		$this->recorded = [ 40 => [ 7 ] ];
+		$this->posts    = [ 7 => self::attachment() ];
+
+		$GLOBALS['wpdb']->last_error = 'Lost connection';
+
+		$this->assertSame( [], EntryFiles::deletable( [ 40 ] ) );
 	}
 
 	public function test_references_are_looked_up_outside_the_entries_and_files_themselves(): void {

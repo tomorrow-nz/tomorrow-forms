@@ -23,8 +23,6 @@ final class FormRepository {
 
 	const LIVE_STATUS = 'publish';
 
-	const STORED_STATUSES = [ 'publish', 'draft', 'pending', 'private', 'future', 'trash' ];
-
 	const COMPOSITE_TYPES = [ 'repeater', 'clone', 'flexible_content' ];
 
 	const DEFAULTS = [
@@ -204,7 +202,7 @@ final class FormRepository {
 	private static function storedPostId( string $key ): int {
 		$post_ids = get_posts( [
 			'post_type'      => PostTypes::FORM,
-			'post_status'    => self::STORED_STATUSES,
+			'post_status'    => array_keys( get_post_stati() ),
 			'posts_per_page' => 1,
 			'fields'         => 'ids',
 			'meta_key'       => self::KEY_META,
