@@ -23,6 +23,7 @@ final class Forms {
 		Acf\FieldTypes::class,
 		Restrictions::class,
 		Renderer::class,
+		Preview\Preview::class,
 		SubmissionController::class,
 		PageController::class,
 		CalculationController::class,

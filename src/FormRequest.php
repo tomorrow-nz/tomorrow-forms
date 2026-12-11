@@ -15,6 +15,8 @@ final readonly class FormRequest {
 
 	const KEY_PATTERN = '(?P<key>' . FormRepository::KEY_PATTERN . ')';
 
+	const FORM_FILTER = 'tomorrow/forms/request_form';
+
 	private function __construct(
 		public Form $form,
 		public array $args,
@@ -28,7 +30,7 @@ final readonly class FormRequest {
 	public static function open( WP_REST_Request $request ): self|Reply {
 		// Body and query params outrank the route's in get_param(), so the key is read from the URL alone.
 		$key  = $request->get_url_params()['key'] ?? '';
-		$form = is_string( $key ) ? FormRepository::findPublic( $key ) : null;
+		$form = is_string( $key ) ? self::find( $key, $request ) : null;
 
 		if ( null === $form ) {
 			return Responder::failure( Reply::NOT_FOUND, __( 'This form no longer exists.', 'tomorrow-forms' ) );
@@ -78,5 +80,14 @@ final readonly class FormRequest {
 
 	public static function stale(): Reply {
 		return Responder::failure( Reply::BAD_REQUEST, __( 'Your submission failed. Please reload the page and try again.', 'tomorrow-forms' ) );
+	}
+
+	/**
+	 * The published form a key names; the filter lets a preview reach its draft.
+	 */
+	private static function find( string $key, WP_REST_Request $request ): ?Form {
+		$form = apply_filters( self::FORM_FILTER, FormRepository::findPublic( $key ), $key, $request );
+
+		return $form instanceof Form ? $form : null;
 	}
 }

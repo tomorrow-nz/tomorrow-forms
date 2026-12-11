@@ -1,0 +1,24 @@
+:where(.tomorrow-form-preview) {
+	box-sizing: border-box;
+	margin-inline: auto;
+	max-width: 48rem;
+	padding: 3rem 1.5rem 6rem;
+}
+
+:where(.tomorrow-form-preview-banner) {
+	background: #1d2327;
+	bottom: 0;
+	color: #fff;
+	font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	left: 0;
+	padding: 0.5rem 1rem;
+	position: fixed;
+	right: 0;
+	text-align: center;
+	z-index: 99999;
+}
+
+:where(.tomorrow-form-preview-note) {
+	display: block;
+	opacity: 0.8;
+}
