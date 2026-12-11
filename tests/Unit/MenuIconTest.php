@@ -3,9 +3,14 @@
 namespace Tomorrow\Tests\Unit;
 
 use Brain\Monkey\Functions;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Tomorrow\Forms\Admin\MenuIcon;
 use Tomorrow\Tests\TestCase;
 
+// Each test decides whether WordPress's icon functions exist, which cannot be undone within a process.
+#[RunTestsInSeparateProcesses]
+#[PreserveGlobalState( false )]
 class MenuIconTest extends TestCase {
 
 	public function test_older_wordpress_keeps_the_dashicon(): void {
