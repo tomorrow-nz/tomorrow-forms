@@ -459,9 +459,24 @@
 }
 
 :where(.af-calendar-previous, .af-calendar-next) {
-	font-size: 18px;
-	height: 32px;
-	width: 32px;
+	height: 36px;
+	width: 36px;
+}
+
+:where(.af-calendar-previous, .af-calendar-next)::before {
+	border: solid currentColor;
+	border-width: 0 0 2px 2px;
+	content: "";
+	display: inline-block;
+	height: 9px;
+	rotate: 45deg;
+	translate: 2px 0;
+	width: 9px;
+}
+
+:where(.af-calendar-next)::before {
+	rotate: -135deg;
+	translate: -2px 0;
 }
 
 :where(.af-calendar-day) {

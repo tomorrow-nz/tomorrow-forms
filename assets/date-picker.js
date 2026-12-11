@@ -117,8 +117,8 @@ const buildCalendar = (picker, labels) => {
     const header = element('div', 'af-calendar-header');
     const footer = element('div', 'af-calendar-footer');
 
-    picker.previous = button('af-calendar-previous', '‹', labels.previous);
-    picker.next = button('af-calendar-next', '›', labels.next);
+    picker.previous = button('af-calendar-previous', '', labels.previous);
+    picker.next = button('af-calendar-next', '', labels.next);
     picker.clear = button('af-calendar-clear', labels.clear);
     picker.title = element('span', 'af-calendar-title');
     picker.grid = element('div', 'af-calendar-grid');
