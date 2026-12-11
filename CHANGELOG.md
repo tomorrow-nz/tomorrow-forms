@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.4 (2026-12-11)
+
+- Added: A Forms menu icon in the style of WordPress 7.2's new admin icons
+
 ## 0.18.3 (2026-12-11)
 
 - Added: A Reply to address on each notification email, which takes merge tags

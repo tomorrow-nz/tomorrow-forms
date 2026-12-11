@@ -2,6 +2,8 @@
 
 namespace Tomorrow\Forms;
 
+use Tomorrow\Forms\Admin\MenuIcon;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -15,8 +17,6 @@ final class PostTypes {
 
 	const ENTRY = 'af_entry';
 
-	const MENU_ICON = 'dashicons-list-view';
-
 	const MENU_POSITION = 80;
 
 	public static function init(): void {
@@ -26,7 +26,7 @@ final class PostTypes {
 	public static function register(): void {
 		$show_admin = (bool) apply_filters( 'af/settings/show_admin', true );
 
-		register_post_type( self::FORM, self::args( 'Form', 'Forms', $show_admin, $show_admin ) );
+		register_post_type( self::FORM, [ 'menu_icon' => MenuIcon::name() ] + self::args( 'Form', 'Forms', $show_admin, $show_admin ) );
 		register_post_type( self::ENTRY, self::args( 'Entry', 'Entries', $show_admin, 'edit.php?post_type=' . self::FORM ) );
 	}
 
@@ -40,7 +40,6 @@ final class PostTypes {
 			'public'            => false,
 			'show_ui'           => $show_ui,
 			'show_in_menu'      => $show_in_menu,
-			'menu_icon'         => self::MENU_ICON,
 			'menu_position'     => self::MENU_POSITION,
 			'show_in_admin_bar' => false,
 			'can_export'        => true,
