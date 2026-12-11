@@ -83,7 +83,7 @@ final class FormSettings {
 		}
 
 		$field['message'] = sprintf(
-			'<span class="af-shortcode"><code>%s</code><button type="button" class="button button-small af-copy" data-copied="%s">%s</button></span>',
+			'<span class="af-shortcode"><code>%s</code><button type="button" class="button af-copy" data-copied="%s">%s</button></span>',
 			esc_html( sprintf( '[tomorrow_form form="%s"]', $form_key ) ),
 			esc_attr__( 'Copied!', 'tomorrow-forms' ),
 			esc_html__( 'Copy', 'tomorrow-forms' )

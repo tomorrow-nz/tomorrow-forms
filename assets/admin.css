@@ -134,7 +134,8 @@
     display: flex;
     flex: 1;
     align-items: center;
-    padding: 0 8px;
+    min-height: 34px;
+    padding: 0 10px;
     border: 1px solid #c3c4c7;
     border-radius: 4px;
     background: #f0f0f1;
