@@ -11,6 +11,7 @@
  */
 
 use Tomorrow\Forms\Forms;
+use Tomorrow\Forms\Retention\Retention;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -21,3 +22,5 @@ require_once __DIR__ . '/src/Autoloader.php';
 Tomorrow\Forms\Autoloader::register();
 
 add_action( 'plugins_loaded', [ Forms::class, 'init' ] );
+
+register_deactivation_hook( __FILE__, [ Retention::class, 'unschedule' ] );

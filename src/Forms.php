@@ -38,6 +38,7 @@ final class Forms {
 		Integrations\Mailchimp::class,
 		Integrations\Recaptcha::class,
 		Editing\Editing::class,
+		Retention\Retention::class,
 	];
 
 	private static ?Submission $submission = null;
