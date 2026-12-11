@@ -37,6 +37,10 @@ final class EntriesList {
 
 		add_filter( 'acf/prepare_field/key=field_entry_form', [ self::class, 'formChoices' ] );
 		add_filter( 'acf/prepare_field/key=field_entry_submission_info', [ self::class, 'submissionInfo' ] );
+
+		EntriesSearch::init();
+		EntriesExport::init();
+		ReadStatus::init();
 	}
 
 	/**
@@ -161,13 +165,20 @@ final class EntriesList {
 
 		$meta_query   = $query->get( 'meta_query' );
 		$meta_query   = is_array( $meta_query ) ? $meta_query : [];
-		$meta_query[] = [
+		$meta_query[] = self::formClause( $form_key );
+
+		$query->set( 'meta_query', $meta_query );
+	}
+
+	/**
+	 * The meta query clause that keeps only one form's entries.
+	 */
+	public static function formClause( string $form_key ): array {
+		return [
 			'key'     => self::FORM_META,
 			'value'   => $form_key,
 			'compare' => '=',
 		];
-
-		$query->set( 'meta_query', $meta_query );
 	}
 
 	/**
