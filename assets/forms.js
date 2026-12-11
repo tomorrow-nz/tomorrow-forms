@@ -8,6 +8,8 @@ const CONTROLS = 'input, select, textarea, button';
 const INVALID_CLASSES = ['af-field-invalid', 'acf-error'];
 const FORM_ERROR_CLASSES = ['af-form-error', 'acf-notice', '-error'];
 const SUMMARY_CLASS = 'af-error-summary';
+const HIDDEN_SUMMARY_CLASS = 'af-error-count';
+const VALIDATION_BAR = 'bar';
 const TOAST_CLASS = 'af-toast';
 const TOAST_TIME = 6000;
 const SUBMITTING_CLASS = 'af-submitting';
@@ -336,14 +338,47 @@ const problemSentence = (form, count) => {
     return (sentence ?? '').replace('%d', String(count));
 };
 
-// Only a screen reader gets the sentence here; everyone else sees it in the toast.
+const usesBar = (form) => form.dataset.validation === VALIDATION_BAR;
+
+const summaryItem = (field) => {
+    const item = document.createElement('li');
+    const target = fieldInputs(field).find((input) => input.id);
+    const link = document.createElement(target ? 'a' : 'span');
+
+    link.textContent = ownError(field)?.textContent ?? '';
+    item.append(link);
+
+    if (target) {
+        link.href = `#${target.id}`;
+    }
+
+    return item;
+};
+
+/** The count of fields to fix, read out by the alert region: hidden beside the toast, or a bar listing a link to each field */
 const errorSummary = (form) => {
+    const fields = invalidFields(form);
     const sentence = document.createElement('p');
+    const summary = document.createElement('div');
+    const list = document.createElement('ul');
 
-    sentence.className = SUMMARY_CLASS;
-    sentence.textContent = problemSentence(form, invalidFields(form).length);
+    sentence.textContent = problemSentence(form, fields.length);
 
-    return sentence.textContent ? [sentence] : [];
+    if (!sentence.textContent) {
+        return [];
+    }
+
+    if (!usesBar(form)) {
+        sentence.className = HIDDEN_SUMMARY_CLASS;
+
+        return [sentence];
+    }
+
+    summary.classList.add(...FORM_ERROR_CLASSES, SUMMARY_CLASS);
+    list.append(...fields.map(summaryItem));
+    summary.append(sentence, list);
+
+    return [summary];
 };
 
 const showFormErrors = (form, messages) => {
@@ -387,6 +422,19 @@ const showToast = (form, text) => {
     setTimeout(() => toast.remove(), TOAST_TIME);
 };
 
+const onSummaryClick = (form, event) => {
+    const link = event.target.closest?.(`.${SUMMARY_CLASS} a`);
+    const input = link && document.getElementById(link.hash.slice(1));
+
+    if (!input) {
+        return;
+    }
+
+    event.preventDefault();
+    showPageOf(form, input);
+    input.focus();
+};
+
 const firstInvalidInput = (form) =>
     [...form.querySelectorAll(`${FIELD}.${INVALID_CLASSES[0]}`)]
         .flatMap(fieldInputs)
@@ -407,7 +455,11 @@ const showErrors = (form, errors) => {
     });
 
     showFormErrors(form, formMessages);
-    showToast(form, problemSentence(form, invalidFields(form).length) || formMessages[0]);
+
+    if (!usesBar(form)) {
+        showToast(form, problemSentence(form, invalidFields(form).length) || formMessages[0]);
+    }
+
     showPageOf(form, firstInvalidInput(form));
 
     (firstInvalidInput(form) ?? form.querySelector(MESSAGES))?.focus();
@@ -1047,6 +1099,7 @@ const setupOnLoad = () => {
     delegate('af:calculate', calculateSoon);
     delegate('click', onPageClick);
     delegate('click', onRepeaterClick);
+    delegate('click', onSummaryClick);
     delegate('pointerdown', onRowDrag);
     delegate('keydown', onRowKey);
     delegate('submit', submit);

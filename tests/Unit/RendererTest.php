@@ -27,6 +27,8 @@ use Twig\Loader\FilesystemLoader;
 #[PreserveGlobalState( false )]
 class RendererTest extends TestCase {
 
+	private array $options = [];
+
 	const FORM_KEY = 'form_contact';
 
 	const PAGE_URL = 'https://example.test/contact/?a=1&b=2';
@@ -50,6 +52,26 @@ class RendererTest extends TestCase {
 
 		$this->stubWordPress();
 		$this->stubCollaborators();
+
+		Functions\when( 'get_field' )->alias( fn( string $name ) => $this->options[ $name ] ?? null );
+	}
+
+	public function test_the_form_says_how_a_failed_submit_is_announced(): void {
+		$form = $this->query( Renderer::render( self::FORM_KEY ), '//form' )->item( 0 );
+
+		$this->assertSame( 'toast', $form->getAttribute( 'data-validation' ) );
+		$this->assertSame( 'There are %d problems with this form.', $form->getAttribute( 'data-problems-many' ) );
+
+		$this->options = [
+			'af_validation_display'      => 'bar',
+			'af_validation_message_many' => ' Please fix %d fields. ',
+		];
+
+		$form = $this->query( Renderer::render( self::FORM_KEY ), '//form' )->item( 0 );
+
+		$this->assertSame( 'bar', $form->getAttribute( 'data-validation' ) );
+		$this->assertSame( 'There is 1 problem with this form.', $form->getAttribute( 'data-problems-one' ) );
+		$this->assertSame( 'Please fix %d fields.', $form->getAttribute( 'data-problems-many' ) );
 	}
 
 	public function test_unknown_form_renders_nothing(): void {

@@ -90,6 +90,10 @@ Each update fires `af:calculated` with `detail.key`, `detail.name` and `detail.v
 
 A theme can override any template by adding a file with the same name under its own `views/forms/` directory.
 
+### Validation messages
+
+Each field shows its own error, the first one takes focus, and an alert region tells a screen reader how many fields need fixing. Under Forms → Settings, choose whether that count is also shown as a toast (the default) or as a notification bar above the form that links to each field, and change its wording.
+
 ### Custom field types
 
 A field type the theme registers with ACF itself, such as a signature pad, is shown once the theme lists it. It prints with its own `render_field()` under the name the form posts, its value is saved as posted, and emails show what its `format_value()` returns.

@@ -33,6 +33,7 @@ final class Forms {
 		Admin\FormsList::class,
 		Admin\EntriesList::class,
 		Admin\SettingsPage::class,
+		ValidationNotice::class,
 		Integrations\Mailchimp::class,
 		Integrations\Recaptcha::class,
 		Editing\Editing::class,

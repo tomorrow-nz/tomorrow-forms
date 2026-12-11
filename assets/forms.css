@@ -244,7 +244,21 @@
 	padding: 10px 14px;
 }
 
-:where(.af-error-summary) {
+:where(.af-error-summary) :where(p, ul) {
+	margin: 0;
+}
+
+:where(.af-error-summary) :where(ul) {
+	list-style: disc;
+	padding: 4px 0 0 20px;
+}
+
+:where(.af-error-summary) :where(a) {
+	color: inherit;
+	text-decoration: underline;
+}
+
+:where(.af-error-count) {
 	clip-path: inset(50%);
 	height: 1px;
 	margin: 0;

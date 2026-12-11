@@ -6,6 +6,7 @@ use Brain\Monkey\Filters;
 use Brain\Monkey\Functions;
 use Mockery;
 use Tomorrow\Forms\Admin\SettingsPage;
+use Tomorrow\Forms\ValidationNotice;
 use Tomorrow\Tests\TestCase;
 
 class SettingsPageTest extends TestCase {
@@ -52,6 +53,17 @@ class SettingsPageTest extends TestCase {
 		} ) );
 
 		SettingsPage::register();
+	}
+
+	public function test_validation_settings_lead_the_group(): void {
+		$group = ValidationNotice::addFields( [ 'fields' => [ [ 'key' => 'field_af_example' ] ] ] );
+
+		$this->assertSame(
+			[ 'field_af_validation', 'field_af_validation_display', 'field_af_validation_message_one', 'field_af_validation_message_many', 'field_af_example' ],
+			array_column( $group['fields'], 'key' )
+		);
+		$this->assertSame( [ 'toast', 'bar' ], array_keys( $group['fields'][1]['choices'] ) );
+		$this->assertSame( 'toast', $group['fields'][1]['default_value'] );
 	}
 
 	public function test_url_points_at_the_settings_screen(): void {
