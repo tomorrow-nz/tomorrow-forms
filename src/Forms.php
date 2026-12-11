@@ -35,8 +35,10 @@ final class Forms {
 		Admin\EntriesList::class,
 		Admin\SettingsPage::class,
 		ValidationNotice::class,
+		FillTime::class,
 		Integrations\Mailchimp::class,
 		Integrations\Recaptcha::class,
+		Integrations\Turnstile::class,
 		Editing\Editing::class,
 	];
 
