@@ -2,6 +2,8 @@
 
 namespace Tomorrow\Forms;
 
+use Tomorrow\Forms\Admin\Hint;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -15,8 +17,6 @@ final class ValidationNotice {
 
 	const COUNT_TAG = '{count}';
 
-	const HINT = 'af_hint';
-
 	const FORM_KEY = 'validation';
 
 	const FORM_FIELDS = [
@@ -28,7 +28,6 @@ final class ValidationNotice {
 	public static function init(): void {
 		add_filter( 'af/form/settings_fields', [ self::class, 'addFormFields' ] );
 		add_filter( 'af/form/from_post', [ self::class, 'load' ], 10, 2 );
-		add_filter( 'acf/get_field_label', [ self::class, 'hint' ], 10, 2 );
 	}
 
 	/**
@@ -52,17 +51,6 @@ final class ValidationNotice {
 		$form[ self::FORM_KEY ] = array_map( fn( string $name ) => (string) get_field( $name, $post->ID ), self::FORM_FIELDS );
 
 		return $form;
-	}
-
-	/**
-	 * Put a field's hint behind ACF's help tooltip, so fields side by side keep the same height.
-	 */
-	public static function hint( mixed $label, mixed $field ): mixed {
-		if ( ! is_array( $field ) || empty( $field[ self::HINT ] ) ) {
-			return $label;
-		}
-
-		return sprintf( '%s <span class="acf-js-tooltip dashicons dashicons-editor-help af-hint" title="%s"></span>', $label, esc_attr( $field[ self::HINT ] ) );
 	}
 
 	/**
@@ -130,7 +118,7 @@ final class ValidationNotice {
 				'key'         => 'field_' . self::FORM_FIELDS['one'],
 				'name'        => self::FORM_FIELDS['one'],
 				'label'       => __( 'Message for one problem', 'tomorrow-forms' ),
-				self::HINT    => __( 'Shown when a single field needs fixing.', 'tomorrow-forms' ),
+				Hint::KEY     => __( 'Shown when a single field needs fixing.', 'tomorrow-forms' ),
 				'type'        => 'text',
 				'placeholder' => self::oneProblem(),
 				'wrapper'     => [ 'width' => 50 ],
@@ -139,7 +127,7 @@ final class ValidationNotice {
 				'key'          => 'field_' . self::FORM_FIELDS['many'],
 				'name'         => self::FORM_FIELDS['many'],
 				'label'       => __( 'Message for several problems', 'tomorrow-forms' ),
-				self::HINT    => sprintf( __( '%s becomes the number of fields to fix.', 'tomorrow-forms' ), self::COUNT_TAG ),
+				Hint::KEY     => sprintf( __( '%s becomes the number of fields to fix.', 'tomorrow-forms' ), self::COUNT_TAG ),
 				'type'        => 'text',
 				'placeholder' => self::manyProblems(),
 				'wrapper'     => [ 'width' => 50 ],

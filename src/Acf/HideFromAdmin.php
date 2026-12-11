@@ -25,7 +25,7 @@ final class HideFromAdmin {
 			$field,
 			[
 				'label'        => __( 'Hide from admin?', 'tomorrow-forms' ),
-				'instructions' => __( 'Only show this field in forms', 'tomorrow-forms' ),
+				'instructions' => __( 'Only show this field in forms.', 'tomorrow-forms' ),
 				'name'         => self::SETTING,
 				'type'         => 'true_false',
 				'ui'           => 1,

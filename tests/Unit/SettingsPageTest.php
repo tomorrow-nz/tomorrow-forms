@@ -5,6 +5,7 @@ namespace Tomorrow\Tests\Unit;
 use Brain\Monkey\Filters;
 use Brain\Monkey\Functions;
 use Mockery;
+use Tomorrow\Forms\Admin\Hint;
 use Tomorrow\Forms\Admin\SettingsPage;
 use Tomorrow\Forms\ValidationNotice;
 use Tomorrow\Tests\TestCase;
@@ -15,6 +16,7 @@ class SettingsPageTest extends TestCase {
 		parent::setUp();
 		Functions\stubTranslationFunctions();
 		Functions\stubEscapeFunctions();
+		Functions\when( 'wp_strip_all_tags' )->alias( 'strip_tags' );
 	}
 
 	public function test_page_sits_under_forms_for_administrators(): void {
@@ -82,8 +84,20 @@ class SettingsPageTest extends TestCase {
 		);
 		$this->assertSame( [ 'toast', 'bar', 'both' ], array_keys( $group['fields'][3]['choices'] ) );
 		$this->assertSame( '', $group['fields'][5]['instructions'] ?? '' );
-		$this->assertStringContainsString( 'title="{count} becomes', ValidationNotice::hint( 'Label', $group['fields'][5] ) );
-		$this->assertSame( 'Label', ValidationNotice::hint( 'Label', [ 'key' => 'field_other' ] ) );
+		$this->assertStringContainsString( 'title="{count} becomes', Hint::label( 'Label', $group['fields'][5] ) );
+		$this->assertSame( 'Label', Hint::label( 'Label', [ 'key' => 'field_other' ] ) );
+	}
+
+	public function test_settings_that_share_a_row_keep_their_help_behind_a_tooltip(): void {
+		$fields = Hint::forNarrow( [
+			[ 'key' => 'wide', 'instructions' => 'Stays.' ],
+			[ 'key' => 'half', 'instructions' => 'Moves.', 'wrapper' => [ 'width' => '50' ] ],
+			[ 'key' => 'rows', 'sub_fields' => [ [ 'key' => 'third', 'instructions' => 'Moves too.', 'wrapper' => [ 'width' => 33 ] ] ] ],
+		] );
+
+		$this->assertSame( 'Stays.', $fields[0]['instructions'] );
+		$this->assertSame( [ '', 'Moves.' ], [ $fields[1]['instructions'], $fields[1]['af_hint'] ] );
+		$this->assertSame( 'Moves too.', $fields[2]['sub_fields'][0]['af_hint'] );
 	}
 
 	public function test_url_points_at_the_settings_screen(): void {

@@ -151,3 +151,13 @@
 .af-form-key {
     margin: 8px 0 0;
 }
+
+.acf-fields > .acf-field[data-key="field_form_editing_divider"] {
+    min-height: 0;
+    padding: 3px 0;
+    background: #f9f9f9;
+}
+
+.acf-field[data-key="field_form_editing_divider"] > * {
+    display: none;
+}

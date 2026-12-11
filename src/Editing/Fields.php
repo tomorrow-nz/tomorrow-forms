@@ -121,7 +121,7 @@ final class Fields {
 				'label'             => __( 'Post status', 'tomorrow-forms' ),
 				'name'              => 'form_editing_post_status',
 				'type'              => 'select',
-				'instructions'      => __( 'Only used for new posts', 'tomorrow-forms' ),
+				'instructions'      => __( 'Only used for new posts.', 'tomorrow-forms' ),
 				'required'          => 1,
 				'choices'           => [],
 				'default_value'     => Config::DEFAULT_STATUS,
@@ -130,7 +130,7 @@ final class Fields {
 			],
 			self::picker( 'post_title', __( 'Post title', 'tomorrow-forms' ), $enabled ),
 			self::picker( 'post_content', __( 'Post content', 'tomorrow-forms' ), $enabled ),
-			...self::mapping( 'posts', self::POSTS_ENABLED, __( 'Check this if you want all form fields to automatically be saved to your post', 'tomorrow-forms' ) ),
+			...self::mapping( 'posts', self::POSTS_ENABLED, __( 'Check this if you want all form fields to automatically be saved to your post.', 'tomorrow-forms' ) ),
 		];
 	}
 
@@ -148,7 +148,7 @@ final class Fields {
 
 	private static function users(): array {
 		$enabled       = self::when( self::USERS_ENABLED );
-		$only_new      = [ 'instructions' => __( 'Only used for new users', 'tomorrow-forms' ) ];
+		$only_new      = [ 'instructions' => __( 'Only used for new users.', 'tomorrow-forms' ) ];
 		$same_as_email = [
 			'choices'       => [ UserWriter::SAME_AS_EMAIL => __( 'Same as email', 'tomorrow-forms' ) ],
 			'default_value' => [ 'field' => UserWriter::SAME_AS_EMAIL ],
@@ -181,7 +181,7 @@ final class Fields {
 				'default_value'     => 'subscriber',
 				'conditional_logic' => $enabled,
 			],
-			self::picker( 'user_email', __( 'Email', 'tomorrow-forms' ), $enabled, [ 'required' => 1, 'instructions' => __( 'Must be a valid email address', 'tomorrow-forms' ) ] ),
+			self::picker( 'user_email', __( 'Email', 'tomorrow-forms' ), $enabled, [ 'required' => 1, 'instructions' => __( 'Must be a valid email address.', 'tomorrow-forms' ) ] ),
 			self::picker( 'user_username', __( 'Username', 'tomorrow-forms' ), $enabled, [ 'required' => 1 ] + $only_new + $same_as_email ),
 			self::picker( 'user_first_name', __( 'First name', 'tomorrow-forms' ), $enabled ),
 			self::picker( 'user_last_name', __( 'Last name', 'tomorrow-forms' ), $enabled ),
@@ -191,12 +191,12 @@ final class Fields {
 				'label'             => __( 'Send notification', 'tomorrow-forms' ),
 				'name'              => 'form_editing_user_send_notification',
 				'type'              => 'true_false',
-				'instructions'      => __( 'Send new users an email about their account', 'tomorrow-forms' ),
+				'instructions'      => __( 'Send new users an email about their account.', 'tomorrow-forms' ),
 				'ui'                => 1,
 				'conditional_logic' => $enabled,
 				'wrapper'           => self::HALF,
 			],
-			...self::mapping( 'users', self::USERS_ENABLED, __( 'Check this if you want all form fields to automatically be saved to your user', 'tomorrow-forms' ) ),
+			...self::mapping( 'users', self::USERS_ENABLED, __( 'Check this if you want all form fields to automatically be saved to your user.', 'tomorrow-forms' ) ),
 		];
 	}
 

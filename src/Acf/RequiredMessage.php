@@ -22,7 +22,7 @@ final class RequiredMessage {
 			$field,
 			[
 				'label'        => __( 'Required message', 'tomorrow-forms' ),
-				'instructions' => __( 'Shown on forms when this required field is left empty', 'tomorrow-forms' ),
+				'instructions' => __( 'Shown on forms when this required field is left empty.', 'tomorrow-forms' ),
 				'name'         => self::SETTING,
 				'type'         => 'text',
 				/* translators: %s: field label */

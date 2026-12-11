@@ -37,11 +37,18 @@ final class FormSettings {
 		add_filter( 'acf/prepare_field/key=field_form_create_entries', [ self::class, 'linkEntries' ] );
 
 		MergeTagMenu::init();
+		Hint::init();
 		UnsupportedNotice::init();
 	}
 
 	public static function registerFields(): void {
-		acf_add_local_field_group( apply_filters( self::SETTINGS_FILTER, SettingsFields::group() ) );
+		$group = apply_filters( self::SETTINGS_FILTER, SettingsFields::group() );
+
+		if ( is_array( $group['fields'] ?? null ) ) {
+			$group['fields'] = Hint::forNarrow( $group['fields'] );
+		}
+
+		acf_add_local_field_group( $group );
 	}
 
 	public static function addFormKey( int $post_id ): void {
