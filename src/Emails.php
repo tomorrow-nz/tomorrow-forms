@@ -66,7 +66,7 @@ final class Emails {
 
 			$sent = (bool) wp_mail( $recipient, $subject, $content, $headers, $attachments );
 
-			self::record( $email, $form, $recipient, $sent );
+			self::record( $email, $form, $recipient, $subject, $sent );
 		}
 
 		Hooks::action( 'af/email/after_send', $form, $email, $legacy_form );
@@ -167,7 +167,7 @@ final class Emails {
 		return trim( (string) preg_replace( '/[\r\n]+/', ' ', $text ) );
 	}
 
-	private static function record( array $email, Form $form, string $recipient, bool $sent ): void {
+	private static function record( array $email, Form $form, string $recipient, string $subject, bool $sent ): void {
 		$name = (string) ( $email['name'] ?? '' );
 
 		if ( ! $sent ) {
@@ -183,6 +183,7 @@ final class Emails {
 		add_post_meta( $entry_id, self::LOG_META, [
 			'email'     => $name,
 			'recipient' => $recipient,
+			'subject'   => $subject,
 			'sent'      => $sent,
 			'error'     => $sent ? '' : self::$failure,
 			'date'      => gmdate( Entries::DATE_FORMAT ),
